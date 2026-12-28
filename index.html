@@ -1,0 +1,3859 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prompt Builder</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #667085;
+      --line: #e5eaf2;
+      --accent: #4f46e5;
+      --accent-dark: #4338ca;
+      --accent-soft: #eef2ff;
+      --warn: #b45309;
+      --ok: #15803d;
+      --danger: #b91c1c;
+    }
+
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(ellipse at top, #eef2ff 0, #f7f8fc 42%, #f3f5f9 100%);
+      color: var(--ink);
+      margin: 0;
+      padding: 32px 16px 56px;
+      line-height: 1.55;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    body.modal-open {
+      overflow: hidden;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 30px clamp(18px, 4vw, 34px);
+      border-radius: 18px;
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      box-shadow: 0 20px 60px rgba(30, 41, 59, 0.09);
+      min-width: 0;
+      overflow-x: clip;
+    }
+
+    h1 {
+      font-size: clamp(1.5rem, 4vw, 1.88rem);
+      letter-spacing: -0.035em;
+      margin: 0 0 8px;
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin: 0 0 14px;
+      max-width: 650px;
+    }
+
+    /* Draft Status Bar (Scenario 1) */
+    .draft-bar {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 13px;
+      margin: 0 0 22px;
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .draft-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .draft-status-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink);
+      min-width: 0;
+    }
+
+    .draft-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #16a34a;
+      flex-shrink: 0;
+    }
+
+    .draft-dot.is-warn {
+      background: #d97706;
+    }
+
+    .draft-dot.is-muted {
+      background: #94a3b8;
+    }
+
+    .draft-caption {
+      margin: 0;
+      font-size: 0.77rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .link-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .link-btn:hover {
+      background: #e2e8f0;
+      color: var(--ink);
+    }
+
+    .link-btn.is-confirm {
+      color: var(--danger);
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
+
+    .link-btn.is-confirm:hover {
+      background: #fee2e2;
+    }
+
+    .section {
+      min-width: 0;
+      margin-bottom: 22px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid #edf0f5;
+    }
+
+    .section:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .section-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin: 0 0 13px;
+      letter-spacing: -0.01em;
+    }
+
+    .field {
+      min-width: 0;
+      margin-bottom: 15px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 11px 13px;
+      font: inherit;
+      font-size: 0.94rem;
+      border: 1px solid #d8deea;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--ink);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.13);
+    }
+
+    textarea {
+      resize: vertical;
+    }
+
+    .adaptive-box {
+      background: #f8faff;
+      border: 1px solid #e5e9f4;
+      border-radius: 11px;
+      padding: 16px;
+      min-width: 0;
+    }
+
+    .option-list {
+      display: grid;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .option-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #fbfcfe;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .option-item:hover {
+      border-color: #c7d2fe;
+      background: #f8f8ff;
+    }
+
+    .option-item input {
+      accent-color: var(--accent);
+      margin-top: 4px;
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    /* Section 5 — Collapsible Accordion (Scenario 2) */
+    .advanced-accordion {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fbfcfe;
+      overflow: hidden;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .advanced-accordion:hover {
+      border-color: #c7d2fe;
+    }
+
+    .advanced-accordion[open] {
+      background: #fff;
+      border-color: #cbd5e1;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+    }
+
+    .advanced-accordion > summary {
+      list-style: none;
+      min-height: 52px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+      background: #fbfcfe;
+      transition: background 0.16s ease;
+    }
+
+    .advanced-accordion > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .advanced-accordion > summary:hover {
+      background: #f5f7ff;
+    }
+
+    .advanced-accordion > summary:focus-visible {
+      outline: 3px solid rgba(79, 70, 229, 0.28);
+      outline-offset: -3px;
+      border-radius: 12px;
+    }
+
+    .advanced-accordion[open] > summary {
+      border-bottom: 1px solid #edf0f5;
+      background: #f8faff;
+    }
+
+    .advanced-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .advanced-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .advanced-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: #475467;
+      border: 1px solid #e2e8f0;
+      white-space: nowrap;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .advanced-badge.has-values {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border-color: #c7d2fe;
+    }
+
+    .advanced-chevron {
+      width: 18px;
+      height: 18px;
+      color: var(--muted);
+      flex-shrink: 0;
+      transition: transform 0.2s ease;
+    }
+
+    .advanced-accordion[open] .advanced-chevron {
+      transform: rotate(180deg);
+      color: var(--accent);
+    }
+
+    .accordion-body {
+      padding: 16px;
+    }
+
+    /* Section 7 — Horizontal Template Carousel */
+    .carousel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .carousel-header .section-title {
+      margin: 0;
+    }
+
+    .carousel-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .carousel-nav-btn {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid #d8deea;
+      background: #fff;
+      color: var(--ink);
+      font-size: 1.2rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .carousel-nav-btn:hover:not(:disabled) {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .carousel-nav-btn:disabled {
+      opacity: 0.4;
+    }
+
+    .tpl-subtitle {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+
+    #tpl-track {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      padding: 4px 2px 10px;
+      min-width: 0;
+      width: 100%;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 transparent;
+    }
+
+    #tpl-track::-webkit-scrollbar {
+      height: 6px;
+    }
+
+    #tpl-track::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+
+    .tpl-card {
+      flex: 0 0 265px;
+      scroll-snap-align: start;
+      display: flex;
+      flex-direction: column;
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .tpl-card:hover {
+      border-color: #a5b4fc;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    .tpl-card.is-selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.18);
+      background: #f8f8ff;
+    }
+
+    .tpl-thumb {
+      height: 122px;
+      position: relative;
+      overflow: hidden;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .tpl-thumb-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 5;
+    }
+
+    .tpl-mockup {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Mini Mockup 1: Neo-Brutalist SaaS */
+    .mk-neo {
+      background-color: #ffe17c;
+      background-image: radial-gradient(rgba(0, 0, 0, 0.13) 1px, transparent 1px);
+      background-size: 12px 12px;
+      padding: 8px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #000;
+    }
+
+    .mk-neo-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #000;
+      padding-bottom: 4px;
+      font-size: 0.52rem;
+      font-weight: 800;
+    }
+
+    .mk-neo-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mk-neo-sq {
+      width: 11px;
+      height: 11px;
+      background: #000;
+      color: #ffe17c;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.45rem;
+      border-radius: 2px;
+    }
+
+    .mk-neo-body {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 8px;
+      align-items: center;
+      flex: 1;
+      padding-top: 6px;
+    }
+
+    .mk-neo-title {
+      font-size: 0.68rem;
+      font-weight: 900;
+      line-height: 1.03;
+      letter-spacing: -0.03em;
+    }
+
+    .mk-neo-outline {
+      color: #fff;
+      -webkit-text-stroke: 1px #000;
+    }
+
+    .mk-neo-btns {
+      display: flex;
+      gap: 4px;
+      margin-top: 5px;
+    }
+
+    .mk-neo-btn-blk {
+      background: #000;
+      color: #fff;
+      padding: 2px 5px;
+      border-radius: 999px;
+      font-size: 0.42rem;
+      font-weight: 700;
+      box-shadow: 2px 2px 0 #000;
+    }
+
+    .mk-neo-btn-wht {
+      background: #fff;
+      color: #000;
+      border: 1px solid #000;
+      padding: 2px 5px;
+      border-radius: 999px;
+      font-size: 0.42rem;
+      font-weight: 700;
+    }
+
+    .mk-neo-browser {
+      background: #fff;
+      border: 2px solid #000;
+      border-radius: 5px;
+      box-shadow: 3px 3px 0 #000;
+      overflow: hidden;
+    }
+
+    .mk-neo-top {
+      background: #000;
+      padding: 3px 5px;
+      display: flex;
+      gap: 2.5px;
+    }
+
+    .mk-neo-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+    }
+
+    .mk-neo-content {
+      padding: 4px 5px;
+      display: grid;
+      gap: 3px;
+    }
+
+    .mk-neo-metric {
+      font-size: 0.56rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .mk-neo-sage {
+      height: 16px;
+      background: #b7c6c2;
+      border: 1px solid #000;
+      border-radius: 2px;
+    }
+
+    /* Mini Mockup 2: Swiss Editorial Minimalist */
+    .mk-swiss {
+      background: #f2f2f2;
+      color: #111111;
+      padding: 8px 10px 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .mk-swiss-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(17, 17, 17, 0.12);
+      padding-bottom: 4px;
+      font-size: 0.46rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .mk-swiss-pill {
+      border: 1px solid #1e1e1e;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 0.4rem;
+    }
+
+    .mk-swiss-center {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mk-swiss-stack {
+      position: relative;
+      font-size: 1.55rem;
+      font-weight: 900;
+      letter-spacing: -0.05em;
+      line-height: 0.9;
+    }
+
+    .mk-swiss-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .mk-swiss-l1 { color: #bfbfbf; transform: translate(-2px, -2px); z-index: 3; }
+    .mk-swiss-l2 { color: #d1d1d1; transform: translate(-4px, -4px); z-index: 2; }
+    .mk-swiss-l3 { color: #d9d9d9; transform: translate(-6px, -6px); z-index: 1; }
+    .mk-swiss-fg { position: relative; z-index: 4; color: #111111; }
+
+    .mk-swiss-foot {
+      text-align: center;
+    }
+
+    .mk-swiss-line {
+      width: 1px;
+      height: 10px;
+      background: rgba(30, 30, 30, 0.25);
+      margin: 0 auto 2px;
+    }
+
+    .mk-swiss-quote {
+      font-size: 0.44rem;
+      color: #555;
+      font-style: italic;
+    }
+
+    /* Mini Mockup 3: Soft Digital Wellness */
+    .mk-softly {
+      background: #FDFCF8;
+      color: #292524;
+      padding: 9px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+    }
+
+    .mk-softly-blob-a {
+      position: absolute;
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      background: #FFE4E1;
+      filter: blur(18px);
+      top: -20px;
+      left: -16px;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+
+    .mk-softly-blob-b {
+      position: absolute;
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      background: #E6E6FA;
+      filter: blur(18px);
+      bottom: -22px;
+      right: -16px;
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .mk-softly-nav {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid #ece7df;
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 0.44rem;
+      font-weight: 600;
+    }
+
+    .mk-softly-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #FFB7B2;
+    }
+
+    .mk-softly-cta-sm {
+      background: #292524;
+      color: #fff;
+      padding: 1px 5px;
+      border-radius: 999px;
+      font-size: 0.39rem;
+    }
+
+    .mk-softly-title {
+      position: relative;
+      z-index: 2;
+      font-size: 0.72rem;
+      font-weight: 700;
+      line-height: 1.14;
+      letter-spacing: -0.02em;
+    }
+
+    .mk-softly-title em {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 400;
+      color: #78716C;
+    }
+
+    .mk-softly-btns {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      gap: 5px;
+    }
+
+    .mk-softly-coral {
+      background: #FFB7B2;
+      color: #292524;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.43rem;
+      font-weight: 700;
+    }
+
+    .mk-softly-white {
+      background: #fff;
+      color: #292524;
+      border: 1px solid #e7e5e4;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.43rem;
+      font-weight: 600;
+    }
+
+    .tpl-body {
+      padding: 11px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .tpl-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .tpl-swatches {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tpl-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 0, 0, 0.16);
+      flex-shrink: 0;
+    }
+
+    .tpl-tag {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: #f1f5f9;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tpl-name {
+      margin: 0;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .tpl-desc {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.38;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      flex: 1;
+    }
+
+    .tpl-actions {
+      display: flex;
+      gap: 7px;
+      padding-top: 7px;
+      margin-top: 2px;
+      border-top: 1px solid #eef2f6;
+    }
+
+    .tpl-select-btn {
+      flex: 1;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+      background: #f1f5f9;
+      color: var(--ink);
+      border: 1px solid #dbe2ec;
+    }
+
+    .tpl-select-btn:hover {
+      background: #e0e7ff;
+      border-color: #a5b4fc;
+      color: var(--accent-dark);
+    }
+
+    .tpl-card.is-selected .tpl-select-btn {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .tpl-spec-btn {
+      padding: 7px 10px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid #d8deea;
+      white-space: nowrap;
+    }
+
+    .tpl-spec-btn:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+
+    #tpl-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 2px 0 12px;
+    }
+
+    .tpl-dot {
+      width: 8px;
+      height: 8px;
+      padding: 0;
+      border-radius: 999px;
+      border: none;
+      background: #cbd5e1;
+      cursor: pointer;
+      transition: width 0.18s ease, background 0.18s ease;
+    }
+
+    .tpl-dot.is-active {
+      width: 22px;
+      background: var(--accent);
+    }
+
+    #tpl-selected-bar {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #e0e7ff;
+      background: #f8faff;
+    }
+
+    .selected-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .selected-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border: 1px solid #c7d2fe;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    #tpl-clear-btn {
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border-radius: 999px;
+      background: #fffbeb;
+      color: var(--warn);
+      border: 1px solid #fcd34d;
+    }
+
+    #tpl-clear-btn:hover {
+      background: #fef3c7;
+    }
+
+    /* Section 8 — Output Mode & Actions */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .mode-item {
+      height: 100%;
+    }
+
+    .mode-item:has(input:checked) {
+      border-color: var(--accent);
+      background: #f5f5ff;
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .mode-item small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 3px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 14px;
+    }
+
+    button {
+      padding: 10px 16px;
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      border-radius: 9px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    button:focus-visible {
+      outline: 3px solid rgba(79, 70, 229, 0.3);
+      outline-offset: 2px;
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+    }
+
+    #generate-btn {
+      background: var(--accent);
+      color: #fff;
+      width: 100%;
+      padding: 12px 18px;
+      box-shadow: 0 5px 13px rgba(79, 70, 229, 0.18);
+    }
+
+    #generate-btn:hover:not(:disabled) {
+      background: var(--accent-dark);
+    }
+
+    #generate-btn:disabled {
+      background: #818cf8;
+    }
+
+    .output-block {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid #edf0f5;
+    }
+
+    .category-control-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .category-control-row select {
+      flex: 1;
+      min-width: 0;
+    }
+
+    #fill-example-btn {
+      flex-shrink: 0;
+      padding: 9px 12px;
+      font-size: 0.84rem;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border-color: #c7d2fe;
+    }
+
+    #fill-example-btn:hover {
+      background: #e0e7ff;
+    }
+
+    .output-count {
+      margin: 0 0 6px;
+      text-align: right;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .download-btn {
+      background: #fff;
+      color: var(--ink);
+      border-color: #d8deea;
+    }
+
+    .download-btn:hover:not(:disabled) {
+      background: #f8fafc;
+    }
+
+    .download-btn:disabled {
+      color: #98a2b3;
+      background: #f1f3f6;
+    }
+
+    #output {
+      background: #f8fafc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      min-height: 240px;
+      line-height: 1.58;
+    }
+
+    #copy-btn,
+    .btn-dark {
+      background: #202a3d;
+      color: #fff;
+    }
+
+    #copy-btn {
+      flex: 1;
+      min-width: 140px;
+    }
+
+    #copy-btn:hover:not(:disabled),
+    .btn-dark:hover:not(:disabled) {
+      background: #111827;
+    }
+
+    #copy-btn:disabled {
+      background: #aab2c0;
+    }
+
+    #reset-btn,
+    .btn-secondary {
+      background: #fff;
+      color: var(--ink);
+      border-color: #d8deea;
+    }
+
+    #reset-btn:hover:not(:disabled),
+    .btn-secondary:hover:not(:disabled) {
+      background: #f8fafc;
+    }
+
+    .btn-primary-sm {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary-sm:hover:not(:disabled) {
+      background: var(--accent-dark);
+    }
+
+    .note {
+      font-size: 0.85rem;
+      color: var(--warn);
+      margin: 6px 0 0;
+    }
+
+    .status {
+      font-size: 0.85rem;
+      color: var(--ok);
+      font-weight: 500;
+      margin: 9px 0 0;
+    }
+
+    .hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 8px 0 0;
+    }
+
+    /* Section 9 — Local History (Scenario 1) */
+    .history-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .history-header .section-title {
+      margin: 0;
+    }
+
+    #history-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .history-empty {
+      padding: 18px 14px;
+      border: 1.5px dashed #d8deea;
+      border-radius: 11px;
+      background: #fbfcfe;
+      color: var(--muted);
+      font-size: 0.87rem;
+      text-align: center;
+    }
+
+    .history-card {
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #fbfcfe;
+      padding: 12px 13px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .history-card-title {
+      margin: 0;
+      font-size: 0.91rem;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .history-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .meta-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      background: #fff;
+      color: #475467;
+      border: 1px solid #e2e8f0;
+    }
+
+    .meta-badge.is-tpl {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border-color: #c7d2fe;
+    }
+
+    .history-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding-top: 6px;
+      border-top: 1px solid #eef2f6;
+    }
+
+    .history-btn {
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+      font-weight: 600;
+      border: 1px solid #d8deea;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .history-btn:hover {
+      background: #f1f5f9;
+    }
+
+    .history-btn.is-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .history-btn.is-primary:hover {
+      background: var(--accent-dark);
+    }
+
+    .history-btn.is-delete {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fff;
+      margin-left: auto;
+    }
+
+    .history-btn.is-delete:hover {
+      background: #fef2f2;
+    }
+
+    /* Spec Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 720px;
+      max-height: 85dvh;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.04rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 1.3rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .modal-close:hover {
+      background: var(--accent-soft);
+      border-color: #c7d2fe;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: grid;
+      gap: 12px;
+    }
+
+    .modal-summary {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    #spec-modal-pre {
+      margin: 0;
+      padding: 13px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.79rem;
+      line-height: 1.55;
+      color: #1e293b;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 340px;
+      overflow-y: auto;
+    }
+
+    .modal-details {
+      border: 1px solid #fde68a;
+      background: #fffbeb;
+      border-radius: 10px;
+      padding: 10px 13px;
+      font-size: 0.82rem;
+      color: #78350f;
+    }
+
+    .modal-details summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .modal-details ul {
+      margin: 8px 0 2px;
+      padding-left: 18px;
+      display: grid;
+      gap: 4px;
+    }
+
+    .modal-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 12px 18px;
+      border-top: 1px solid var(--line);
+      background: #fafbfe;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: 16px 10px 36px;
+      }
+
+      .container {
+        padding: 22px 16px;
+        border-radius: 14px;
+      }
+
+      .mode-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .tpl-card {
+        flex: 0 0 84%;
+        max-width: 300px;
+      }
+
+      .btn-row button,
+      .modal-footer button {
+        min-height: 44px;
+      }
+
+      .modal-footer button {
+        flex: 1;
+      }
+
+      .history-btn.is-delete {
+        margin-left: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  
+    /* Dark mode */
+    html[data-theme="dark"] { color-scheme: dark; --ink:#e6e9f2; --muted:#9aa4b8; --line:#2c3447; --accent:#6366f1; --accent-dark:#4f46e5; --accent-soft:#23264a; --warn:#fbbf24; --ok:#4ade80; --danger:#f87171; }
+    html[data-theme="dark"] body { background: radial-gradient(ellipse at top, #191e2e 0, #181c2c 42%, #19202f 100%); }
+    html[data-theme="dark"] .container { background: #1f1f1f; }
+    html[data-theme="dark"] .draft-bar { background: #18222c; }
+    html[data-theme="dark"] .link-btn:hover { background: #1f2a39; }
+    html[data-theme="dark"] .link-btn.is-confirm { background: #2d1818; border-color: #563434; }
+    html[data-theme="dark"] .link-btn.is-confirm:hover { background: #331c1c; }
+    html[data-theme="dark"] .section { border-bottom: 1px solid #344156; }
+    html[data-theme="dark"] input[type="text"],html[data-theme="dark"] textarea,html[data-theme="dark"] select { border: 1px solid #343f56; background: #1f1f1f; }
+    html[data-theme="dark"] .adaptive-box { background: #171c2b; border: 1px solid #343d56; }
+    html[data-theme="dark"] .option-item { background: #161d2a; }
+    html[data-theme="dark"] .option-item:hover { border-color: #343b56; background: #17172b; }
+    html[data-theme="dark"] .advanced-accordion { background: #161d2a; }
+    html[data-theme="dark"] .advanced-accordion:hover { border-color: #343b56; }
+    html[data-theme="dark"] .advanced-accordion[open] { background: #1f1f1f; border-color: #344356; }
+    html[data-theme="dark"] .advanced-accordion > summary { background: #161d2a; }
+    html[data-theme="dark"] .advanced-accordion > summary:hover { background: #181c2c; }
+    html[data-theme="dark"] .advanced-accordion[open] > summary { border-bottom: 1px solid #344156; background: #171c2b; }
+    html[data-theme="dark"] .advanced-badge { background: #1a2530; color: #c9d0da; border: 1px solid #344256; }
+    html[data-theme="dark"] .advanced-badge.has-values { border-color: #343b56; }
+    html[data-theme="dark"] .carousel-nav-btn { border: 1px solid #343f56; background: #1f1f1f; }
+    html[data-theme="dark"] #tpl-track::-webkit-scrollbar-thumb { background: #283646; }
+    html[data-theme="dark"] .tpl-card { background: #1f1f1f; }
+    html[data-theme="dark"] .tpl-card:hover { border-color: #343a56; }
+    html[data-theme="dark"] .tpl-card.is-selected { background: #17172b; }
+    html[data-theme="dark"] .tpl-tag { background: #1a2530; }
+    html[data-theme="dark"] .tpl-actions { border-top: 1px solid #344556; }
+    html[data-theme="dark"] .tpl-select-btn { background: #1a2530; border: 1px solid #344256; }
+    html[data-theme="dark"] .tpl-select-btn:hover { background: #1c2134; border-color: #343a56; }
+    html[data-theme="dark"] .tpl-spec-btn { background: #1f1f1f; border: 1px solid #343f56; }
+    html[data-theme="dark"] .tpl-spec-btn:hover { background: #18222c; border-color: #374353; }
+    html[data-theme="dark"] .tpl-dot { background: #283646; }
+    html[data-theme="dark"] #tpl-selected-bar { border: 1px solid #343b56; background: #171c2b; }
+    html[data-theme="dark"] .selected-badge { border: 1px solid #343b56; }
+    html[data-theme="dark"] #tpl-clear-btn { background: #302b1a; }
+    html[data-theme="dark"] #tpl-clear-btn:hover { background: #3e3821; }
+    html[data-theme="dark"] .mode-item:has(input:checked) { background: #18182c; }
+    html[data-theme="dark"] .output-block { border-top: 1px solid #344156; }
+    html[data-theme="dark"] #fill-example-btn { border-color: #343b56; }
+    html[data-theme="dark"] #fill-example-btn:hover { background: #1c2134; }
+    html[data-theme="dark"] .download-btn { background: #1f1f1f; border-color: #343f56; }
+    html[data-theme="dark"] .download-btn:hover:not(:disabled) { background: #18222c; }
+    html[data-theme="dark"] .download-btn:disabled { background: #1d242e; }
+    html[data-theme="dark"] #output { background: #18222c; }
+    html[data-theme="dark"] #reset-btn,html[data-theme="dark"] .btn-secondary { background: #1f1f1f; border-color: #343f56; }
+    html[data-theme="dark"] #reset-btn:hover:not(:disabled),html[data-theme="dark"] .btn-secondary:hover:not(:disabled) { background: #18222c; }
+    html[data-theme="dark"] .history-empty { border: 1.5px dashed #343f56; background: #161d2a; }
+    html[data-theme="dark"] .history-card { background: #161d2a; }
+    html[data-theme="dark"] .meta-badge { background: #1f1f1f; color: #c9d0da; border: 1px solid #344256; }
+    html[data-theme="dark"] .meta-badge.is-tpl { border-color: #343b56; }
+    html[data-theme="dark"] .history-actions { border-top: 1px solid #344556; }
+    html[data-theme="dark"] .history-btn { border: 1px solid #343f56; background: #1f1f1f; }
+    html[data-theme="dark"] .history-btn:hover { background: #1a2530; }
+    html[data-theme="dark"] .history-btn.is-delete { border-color: #563434; background: #1f1f1f; }
+    html[data-theme="dark"] .history-btn.is-delete:hover { background: #2d1818; }
+    html[data-theme="dark"] .modal-card { background: #1f1f1f; }
+    html[data-theme="dark"] .modal-close { background: #18222c; }
+    html[data-theme="dark"] .modal-close:hover { border-color: #343b56; }
+    html[data-theme="dark"] #spec-modal-pre { background: #18222c; color: #b5c2d9; }
+    html[data-theme="dark"] .modal-details { border: 1px solid #564f34; background: #302b1a; color: #f3bb9b; }
+    html[data-theme="dark"] .modal-footer { background: #171c2a; }
+    #theme-toggle { position:fixed; top:10px; right:10px; z-index:40; width:40px; height:40px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; font-size:18px; }
+    html[data-theme="dark"] #theme-toggle { background:#1c2231; }
+    #sticky-generate { position:fixed; left:16px; right:16px; bottom:calc(12px + env(safe-area-inset-bottom, 0px)); max-width:728px; margin:0 auto; z-index:30; padding:13px; border:0; border-radius:12px; background:var(--accent); color:#fff; font:inherit; font-weight:700; cursor:pointer; box-shadow:0 8px 24px rgba(0,0,0,.25); }
+    body { padding-bottom:88px; }
+    body.modal-open #sticky-generate, body.modal-open #theme-toggle { display:none; }
+    details.fold > summary { cursor:pointer; margin:0; }
+    details.fold[open] > summary { margin-bottom:13px; }
+    .site-footer { max-width:760px; margin:28px auto 0; padding:32px 8px 8px; color:var(--ink); font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size:.85rem; }
+    .ft-brand { display:flex; align-items:center; gap:14px; font-size:1.5rem; font-weight:800; line-height:1.15; }
+    .ft-logo { display:grid; place-items:center; width:52px; height:52px; border-radius:10px; background:var(--ink); color:var(--line); font-size:1.2rem; }
+    .ft-tag { color:var(--muted); margin:20px 0 32px; }
+    .ft-cols { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .ft-cols p { color:var(--muted); margin:0 0 14px; }
+    .ft-cols a, .ft-cols span { display:block; color:var(--ink); text-decoration:none; margin-bottom:10px; }
+    .ft-bottom { border-top:1px solid var(--line); margin-top:32px; padding-top:20px; }
+    .ft-logo-img { display:block; width:180px; max-width:100%; height:auto; filter:invert(1); }
+    html[data-theme="dark"] .ft-logo-img { filter:none; }
+    .ft-contact { grid-column:1 / -1; overflow-wrap:anywhere; }
+    /* Polish */
+    html { scroll-behavior:smooth; }
+    #theme-toggle { position:absolute; top:22px; right:22px; }
+    h1 { padding-right:52px; }
+    :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+    button:not(:disabled):active { transform:scale(.98); }
+    html[data-theme="dark"] .container { background:#141a29; border-color:var(--line); }
+    html[data-theme="dark"] #fill-example-btn { color:#c7d2fe; border-color:#4b52a8; }
+    #sticky-generate[hidden] { display:none; }
+    @media (max-width:520px) { body { padding-left:10px; padding-right:10px; padding-top:14px; } }
+    @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+    /* Aster theme */
+    :root { --accent:#111318; --accent-dark:#2b2f3a; --accent-soft:#eef0f3; --on-accent:#fff; }
+    html[data-theme="dark"] { --accent:#f4f5f7; --accent-dark:#d5d8df; --accent-soft:#222633; --on-accent:#0b0d12; --line:#272b36; }
+    body, html[data-theme="dark"] body { background:#f4f4f6; }
+    html[data-theme="dark"] body { background:#07080b; }
+    html[data-theme="dark"] .container { background:#0f1117; }
+    .container { border-radius:22px; box-shadow:0 12px 40px rgba(0,0,0,.07); }
+    .hd-logo { width:84px; margin-bottom:16px; }
+    #generate-btn, #sticky-generate, #copy-btn:not(:disabled), .btn-primary-sm, .tpl-select-btn, html[data-theme="dark"] #generate-btn, html[data-theme="dark"] .tpl-select-btn { background:var(--accent); color:var(--on-accent); box-shadow:none; }
+    #generate-btn:hover, #sticky-generate:hover, html[data-theme="dark"] #generate-btn:hover { background:var(--accent-dark); }
+    #fill-example-btn, html[data-theme="dark"] #fill-example-btn { background:var(--accent-soft); color:var(--ink); border-color:var(--line); }
+    input[type="checkbox"], input[type="radio"] { accent-color:var(--accent); }
+    input[type="text"]:focus, textarea:focus, select:focus { box-shadow:0 0 0 3px rgba(128,132,145,.25); }
+    input[type="text"], textarea, select, button { border-radius:12px; }
+    details.fold { border:1px solid var(--line); border-radius:12px; padding:13px 15px; }
+    details.fold > summary { display:flex; justify-content:space-between; align-items:center; gap:10px; list-style:none; }
+    details.fold > summary::-webkit-details-marker { display:none; }
+    details.fold > summary::after { content:"+"; font-size:1.2rem; font-weight:400; color:var(--muted); }
+    details.fold[open] > summary::after { content:"\2212"; }
+    .section { border-bottom:0; padding-bottom:0; }
+    #sticky-generate { box-shadow:0 8px 24px rgba(0,0,0,.3); }
+  </style>
+<script>
+  (function () {
+    var t; try { t = localStorage.getItem('prompt_builder_theme'); } catch (e) {}
+    document.documentElement.dataset.theme = t || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  })();
+  </script>
+</head>
+<body>
+  <main class="container">
+    <img class="ft-logo-img hd-logo" src="data:image/png;base64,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" alt="Aster logo">
+    <h1>Prompt Builder</h1>
+    <p class="subtitle">Tulis idemu secara bebas, pilih kategori dan template jika perlu, lalu rakit menjadi prompt siap pakai atau <em>meta-prompt</em>.</p>
+
+    <!-- Scenario 1: Draft Status Bar -->
+    <div class="draft-bar" id="draft-bar">
+      <div class="draft-top">
+        <div class="draft-status-wrap">
+          <span class="draft-dot" id="draft-dot" aria-hidden="true"></span>
+          <span id="draft-status-text">Draft tersimpan otomatis di perangkat ini</span>
+        </div>
+        <button type="button" class="link-btn" id="clear-draft-btn" hidden>Hapus draft</button>
+      </div>
+      <p class="draft-caption">Draft &amp; riwayat hanya tersimpan lokal di browser ini. Hindari mengetik data pribadi sensitif di perangkat bersama.</p>
+    </div>
+
+    <!-- Sections 1 & 2 -->
+    <section class="section">
+      <div class="field">
+        <label class="field-label" for="goal">1. Apa yang mau kamu buat atau kerjakan?</label>
+        <textarea id="goal" rows="3" placeholder="Contoh: Website portofolio sederhana yang menjelaskan diri sendiri dan proyek coding saya"></textarea>
+        <p id="goal-note" class="note" aria-live="polite" hidden></p>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="category">2. Kategori paling dekat</label>
+        <div class="category-control-row">
+          <select id="category">
+            <option value="website">Website / Coding</option>
+            <option value="project">Rencana Proyek / Ide</option>
+            <option value="content">Cerita / Konten Kreatif</option>
+            <option value="learning">Belajar Topik Baru</option>
+            <option value="general">Umum / Lainnya</option>
+          </select>
+          <button type="button" id="fill-example-btn">Isi Contoh</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sections 3 & 4 -->
+    <section class="section">
+      <details class="fold">
+        <summary class="section-title">3. Detail tambahan (otomatis menyesuaikan kategori)</summary>
+
+      <!-- Panel 1: website -->
+      <div class="adaptive-box adaptive-panel" data-cat="website">
+        <div class="field">
+          <label class="field-label" for="web-detail">Fitur atau bagian halaman yang diinginkan (opsional)</label>
+          <input type="text" id="web-detail" placeholder="Contoh: halaman profil, daftar proyek, tombol kontak">
+        </div>
+        <div class="option-list">
+          <label class="option-item"><input type="checkbox" class="adaptive-opt" value="Use plain HTML, CSS, and JavaScript without frameworks." checked> HTML, CSS, dan JavaScript murni (tanpa framework)</label>
+          <label class="option-item"><input type="checkbox" class="adaptive-opt" value="Make the interface responsive and usable on mobile screens." checked> Responsif di layar HP</label>
+          <label class="option-item"><input type="checkbox" class="adaptive-opt" value="Use a clean, minimalist, readable design."> Desain minimalis &amp; bersih</label>
+          <label class="option-item"><input type="checkbox" class="adaptive-opt" value="Add brief comments to important code to help beginners understand it."> Beri penjelasan kode untuk pemula</label>
+        </div>
+      </div>
+
+      <!-- Panel 2: project -->
+      <div class="adaptive-box adaptive-panel" data-cat="project" hidden>
+        <div class="field">
+          <label class="field-label" for="proj-detail">Hasil akhir yang diharapkan atau kondisi saat ini (opsional)</label>
+          <input type="text" id="proj-detail" placeholder="Contoh: proyek masih tahap ide, baru ada 2 orang">
+        </div>
+        <div class="option-list">
+          <label class="option-item"><input type="checkbox" class="adaptive-opt" value="Prioritize the smallest testable step that does not require significant funding." checked> Mulai dari uji coba skala kecil</label>
+          <label class="option-item"><input type="checkbox" class="adaptive-opt" value="Identify potential risks, weak assumptions, and failure points." checked> Tunjukkan risiko &amp; kelemahan ide</label>
+          <label class="option-item"><input type="checkbox" class="adaptive-opt" value="Break the work into realistic priorities for the first seven days."> Pecah jadi prioritas 7 hari</label>
+          <label class="option-item"><input type="checkbox" class="adaptive-opt" value="Prioritize free or simple approaches; suggest paid tools only when necessary."> Prioritaskan cara gratis / sederhana</label>
+        </div>
+      </div>
+
+      <!-- Panel 3: content -->
+      <div class="adaptive-box adaptive-panel" data-cat="content" hidden>
+        <div class="field">
+          <label class="field-label" for="content-detail">Target penonton, karakter, atau suasana (opsional)</label>
+          <input type="text" id="content-detail" placeholder="Contoh: pemula AI, gaya santai, tanpa menampilkan wajah">
+        </div>
+        <div class="option-list">
+          <label class="option-item"><input type="checkbox" class="adaptive-opt" value="Use a short vertical video format lasting 30–60 seconds." checked> Video pendek 30–60 detik</label>
+          <label class="option-item"><input type="checkbox" class="adaptive-opt" value="Introduce the core idea or conflict in the first three seconds, without a long intro." checked> Pembuka cepat (tanpa intro lama)</label>
+          <label class="option-item"><input type="checkbox" class="adaptive-opt" value="Use natural, conversational language."> Gaya bahasa santai &amp; natural</label>
+          <label class="option-item"><input type="checkbox" class="adaptive-opt" value="Make it suitable for a faceless format using screen recordings, text, or visuals."> Format faceless (tanpa wajah)</label>
+        </div>
+      </div>
+
+      <!-- Panel 4: learning -->
+      <div class="adaptive-box adaptive-panel" data-cat="learning" hidden>
+        <div class="field">
+          <label class="field-label" for="learn-detail">Level saat ini atau bagian yang paling membingungkan (opsional)</label>
+          <input type="text" id="learn-detail" placeholder="Contoh: baru belajar dasar, masih bingung cara kerja event listener">
+        </div>
+        <div class="option-list">
+          <label class="option-item"><input type="checkbox" class="adaptive-opt" value="Use simple language and explain any technical terms." checked> Bahasa sederhana (minim jargon)</label>
+          <label class="option-item"><input type="checkbox" class="adaptive-opt" value="Include simple analogies or concrete everyday examples." checked> Sertakan analogi &amp; contoh konkret</label>
+          <label class="option-item"><input type="checkbox" class="adaptive-opt" value="End with one or two questions or short exercises to check understanding."> Tambah latihan mini di akhir</label>
+        </div>
+      </div>
+
+      <!-- Panel 5: general -->
+      <div class="adaptive-box adaptive-panel" data-cat="general" hidden>
+        <div class="field">
+          <label class="field-label" for="gen-detail">Batasan khusus atau hal yang harus dihindari (opsional)</label>
+          <input type="text" id="gen-detail" placeholder="Contoh: jawaban maksimal 5 poin, jangan terlalu formal">
+        </div>
+        <div class="option-list">
+          <label class="option-item"><input type="checkbox" class="adaptive-opt" value="Keep the answer concise and focused on the problem." checked> Ringkas &amp; langsung ke inti</label>
+          <label class="option-item"><input type="checkbox" class="adaptive-opt" value="Present the answer as bullet points or ordered steps."> Format poin / langkah</label>
+        </div>
+      </div>
+    </details>
+
+      <!-- Section 4: Extra Notes -->
+      <div class="field" style="margin-top: 15px;">
+        <label class="field-label" for="extra-notes">4. Catatan atau keinginan bebas lainnya (opsional)</label>
+        <textarea id="extra-notes" rows="2" placeholder="Tulis apa saja yang masih ada di pikiranmu, tidak perlu rapi..."></textarea>
+      </div>
+    </section>
+
+    <!-- Section 5 — Scenario 2: Collapsible Accordion (starts CLOSED) -->
+    <section class="section">
+      <details class="advanced-accordion" id="advanced-accordion">
+        <summary>
+          <span class="advanced-title">5. Opsi lanjutan (opsional)</span>
+          <span class="advanced-meta">
+            <span class="advanced-badge" id="advanced-count">0/6 terisi</span>
+            <svg class="advanced-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </span>
+        </summary>
+        <div class="accordion-body">
+          <div class="field">
+            <label class="field-label" for="context">Konteks atau informasi yang sudah diketahui (opsional)</label>
+            <textarea id="context" rows="3" placeholder="Contoh: Saya baru belajar HTML dan ingin membuat portofolio untuk melamar magang."></textarea>
+          </div>
+          <div class="field">
+            <label class="field-label" for="audience">Untuk siapa hasil ini dibuat? (opsional)</label>
+            <input type="text" id="audience" placeholder="Contoh: calon klien, siswa SMA, atau saya sendiri sebagai pemula">
+          </div>
+          <div class="field">
+            <label class="field-label" for="output-format">Bentuk hasil yang diinginkan</label>
+            <select id="output-format">
+              <option value="">Biarkan AI memilih sesuai tugas</option>
+              <option value="Structured bullet points">Poin-poin terstruktur</option>
+              <option value="Ordered steps">Langkah-langkah berurutan</option>
+              <option value="A table with relevant columns">Tabel</option>
+              <option value="An explanation with concrete examples">Penjelasan dan contoh</option>
+              <option value="Complete code with a brief explanation">Kode dan penjelasan</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="response-depth">Tingkat kedalaman jawaban</label>
+            <select id="response-depth">
+              <option value="">Sesuaikan dengan kebutuhan tugas</option>
+              <option value="Concise and focused">Ringkas</option>
+              <option value="Balanced detail with examples where useful">Seimbang</option>
+              <option value="In-depth and systematic, with relevant examples">Mendalam</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="success-criteria">Seperti apa hasil yang berhasil? (opsional)</label>
+            <textarea id="success-criteria" rows="2" placeholder="Contoh: Pengunjung bisa melihat 3 proyek dan menghubungi saya lewat email."></textarea>
+          </div>
+          <div class="field">
+            <label class="field-label" for="examples">Contoh, referensi, atau hal yang harus dihindari (opsional)</label>
+            <textarea id="examples" rows="2" placeholder="Contoh: Gaya seperti halaman profil sederhana; hindari animasi berlebihan."></textarea>
+          </div>
+          <p class="hint">Isi yang relevan saja. Tujuan terukur, contoh, dan batasan spesifik membantu AI memberi hasil yang tidak generik.</p>
+        </div>
+      </details>
+    </section>
+
+    <!-- Section 6: Aturan main untuk AI -->
+    <section class="section">
+      <details class="fold">
+        <summary class="section-title">6. Aturan main untuk AI</summary>
+      <div class="field">
+        <label class="field-label" for="final-language">Bahasa jawaban akhir</label>
+        <select id="final-language">
+          <option value="id" selected>Bahasa Indonesia</option>
+          <option value="en">Bahasa Inggris</option>
+          <option value="input">Sesuai bahasa input</option>
+        </select>
+      </div>
+      <div class="option-list">
+        <label class="option-item"><input type="checkbox" name="ai-rule" value="If essential information is missing, ask up to three brief, targeted questions before producing the final result." checked> Tanya balik dulu jika info kurang (maks. 3 pertanyaan)</label>
+        <label class="option-item"><input type="checkbox" name="ai-rule" value="Work in stages instead of presenting everything in one long answer." checked> Jelaskan bertahap, jangan langsung semua</label>
+        <label class="option-item"><input type="checkbox" name="ai-rule" value="Be honest and critical: identify weaknesses and questionable assumptions without empty praise."> Kritik ide jika ada celah</label>
+        <label class="option-item"><input type="checkbox" name="ai-rule" value="Clearly distinguish facts, assumptions, and recommendations."> Bedakan fakta, asumsi, dan rekomendasi</label>
+      </div>
+    </details>
+    </section>
+
+    <!-- Section 7: Integrated Horizontal Template Carousel -->
+    <section class="section" id="template-section">
+      <details class="fold">
+        <summary class="section-title">7. Template (opsional)</summary>
+      <div class="carousel-header">
+        <div class="carousel-nav" aria-label="Navigasi geser template">
+          <button type="button" class="carousel-nav-btn" id="tpl-prev" aria-label="Geser ke kiri">&#8249;</button>
+          <button type="button" class="carousel-nav-btn" id="tpl-next" aria-label="Geser ke kanan">&#8250;</button>
+        </div>
+      </div>
+      <p class="tpl-subtitle">Geser ke samping untuk memilih template. Jika dipilih, isinya otomatis digabung ke hasil prompt.</p>
+
+      <div id="tpl-track" role="list" aria-label="Daftar template desain"></div>
+      <div id="tpl-dots" aria-label="Indikator posisi template"></div>
+
+      <div id="tpl-selected-bar" hidden>
+        <div class="selected-row">
+          <span class="selected-badge" id="tpl-selected-name">Template terpilih</span>
+          <button type="button" id="tpl-clear-btn">Lepas template</button>
+        </div>
+        <div class="option-list">
+          <label class="option-item">
+            <input type="checkbox" id="tpl-adapt" checked>
+            Sesuaikan nama brand, topik, copy, dan isi bagian di dalam template mengikuti input Prompt Builder di atas (tanpa mengubah gaya visual, palet, dan struktur).
+          </label>
+          <label class="option-item">
+            <input type="checkbox" id="tpl-include-notes">
+            Sertakan catatan perbaikan selisih spec vs contoh screenshot sebagai panduan tambahan untuk AI.
+          </label>
+        </div>
+      </div>
+    </details>
+    </section>
+
+    <!-- Section 8: Mode Output, Bahasa & Hasil Prompt -->
+    <section class="section">
+      <p class="section-title">8. Pilih jenis hasil</p>
+      <div class="mode-grid">
+        <label class="option-item mode-item">
+          <input type="radio" name="output-mode" value="meta" checked>
+          <span><strong>Meta-Prompt</strong><small>AI diminta menyusun prompt bahasa Inggris yang spesifik dari idemu.</small></span>
+        </label>
+        <label class="option-item mode-item">
+          <input type="radio" name="output-mode" value="direct">
+          <span><strong>Prompt Langsung</strong><small>Langsung dipakai untuk mengerjakan tugasmu tanpa langkah perantara.</small></span>
+        </label>
+      </div>
+
+      <div class="field" style="margin-top: 14px;">
+        <label class="field-label" for="translate-mode">Penanganan bahasa input manual</label>
+        <select id="translate-mode">
+          <option value="ai" selected>AI menerjemahkan (disarankan)</option>
+          <option value="endpoint">Lewat endpoint sendiri</option>
+        </select>
+        <p class="hint">Jika memakai endpoint sendiri, pastikan server perantara melindungi kunci akses dan tidak mengirim data pribadi sensitif.</p>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" id="generate-btn">Buat Prompt</button>
+      </div>
+
+      <div class="output-block">
+        <div class="field">
+          <label class="field-label" for="output">Hasil Prompt (bisa langsung diedit sebelum disalin)</label>
+          <p class="output-count" id="output-count" aria-live="polite">0 kata · 0 karakter</p>
+          <textarea id="output" rows="10" placeholder="Klik tombol 'Buat Prompt' di atas untuk merakit hasilnya..."></textarea>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="copy-btn" disabled>Salin Prompt</button>
+          <button type="button" class="download-btn" id="download-txt-btn" disabled>Unduh .txt</button>
+          <button type="button" class="download-btn" id="download-md-btn" disabled>Unduh .md</button>
+          <button type="button" id="reset-btn">Reset</button>
+        </div>
+        <p id="output-status" class="status" aria-live="polite" hidden></p>
+        <p class="hint">Catatan: hindari memasukkan data pribadi sensitif (seperti alamat, kata sandi, atau identitas lengkap) sebelum menempel prompt ke layanan AI.</p>
+      </div>
+    </section>
+
+    <!-- Section 9: Scenario 1 — Riwayat Lokal -->
+    <section class="section">
+      <div class="history-header">
+        <p class="section-title">9. Riwayat lokal (maks. 5)</p>
+        <button type="button" class="link-btn" id="clear-history-btn" hidden>Hapus semua</button>
+      </div>
+      <div id="history-list"></div>
+    </section>
+  </main>
+  <footer class="site-footer">
+      <div class="ft-brand"><img class="ft-logo-img" src="data:image/png;base64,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" alt="Aster logo"></div>
+      <p class="ft-tag">Turn rough ideas into clear, ready-to-use prompts.</p>
+      <div class="ft-cols">
+        <div><p>Menu</p><a href="#goal">START WRITING</a><a href="#template-section">TEMPLATES</a></div>
+        <div><p>Info</p><span>DRAFTS SAVED LOCALLY</span><span>NO ACCOUNT NEEDED</span></div>
+        <div class="ft-contact"><p>Contact</p><a href="mailto:astercompany21@gmail.com">astercompany21@gmail.com</a></div>
+      </div>
+      <div class="ft-bottom">&copy; 2026 PROMPT BUILDER</div>
+    </footer>
+
+  <!-- Spec Modal -->
+  <div class="modal-backdrop" id="spec-modal" role="dialog" aria-modal="true" aria-labelledby="spec-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="spec-modal-title">Spesifikasi Template</h2>
+        <button type="button" class="modal-close" id="spec-modal-close-icon" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="tpl-swatches" id="spec-modal-swatches"></div>
+        <p class="modal-summary" id="spec-modal-summary"></p>
+        <pre id="spec-modal-pre"></pre>
+        <details class="modal-details">
+          <summary>Catatan selisih spec vs contoh screenshot</summary>
+          <ul id="spec-modal-notes"></ul>
+        </details>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-dark" id="spec-modal-copy">Salin Spec</button>
+        <button type="button" class="btn-primary-sm" id="spec-modal-select">Pilih Template Ini</button>
+        <button type="button" class="btn-secondary" id="spec-modal-close">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Opsional: isi URL endpoint server perantara jika ingin terjemahan otomatis
+      const TRANSLATE_ENDPOINT = '';
+
+      const DRAFT_KEY = 'prompt_builder_draft';
+      const HISTORY_KEY = 'prompt_builder_history';
+      const MAX_HISTORY = 5;
+
+      const CATEGORY_CONFIG = {
+        website: {
+          label: 'Website / Coding',
+          role: 'senior web developer and UI/UX designer who patiently guides beginners',
+          detailLabel: 'Desired features / page sections',
+          firstTask: 'Propose a page structure, essential features, and file organization tailored to the request before writing complete code.'
+        },
+        project: {
+          label: 'Project planning / Ideas',
+          role: 'objective, realistic project analyst and strategist',
+          detailLabel: 'Current situation / desired outcome',
+          firstTask: 'Evaluate this particular idea, identify its main gaps, and propose one small test tailored to the stated situation.'
+        },
+        content: {
+          label: 'Storytelling / Creative content',
+          role: 'scriptwriter and content strategist focused on a clear narrative',
+          detailLabel: 'Target audience / atmosphere',
+          firstTask: 'Propose two or three distinct concepts and opening hooks tailored to the request before writing the full piece.'
+        },
+        learning: {
+          label: 'Learning a new topic',
+          role: 'tutor who explains complex concepts simply and systematically',
+          detailLabel: 'Current level / confusing areas',
+          firstTask: 'Start with an accessible overview tailored to the stated topic and learner level before moving into technical details.'
+        },
+        general: {
+          label: 'General / Other',
+          role: 'structured, practical problem-solving assistant',
+          detailLabel: 'Specific constraints',
+          firstTask: 'Provide a clear initial response focused on the specific needs and constraints provided.'
+        }
+      };
+
+      const CATEGORY_EXAMPLES = {
+        website: {
+          goal: 'Buat website portofolio pribadi satu halaman untuk melamar magang frontend.',
+          detail: 'Bagian profil singkat, 3 kartu proyek, tautan GitHub, dan tombol kontak email.',
+          options: [true, true, true, true],
+          context: 'Saya siswa SMK yang baru belajar HTML, CSS, dan JavaScript. Belum punya hosting berbayar.',
+          audience: 'Recruiter dan calon mentor yang melihat portofolio lewat ponsel.',
+          format: 'Complete code with a brief explanation',
+          depth: 'Balanced detail with examples where useful',
+          success: 'Halaman mudah dibaca di ponsel dan pengunjung dapat membuka proyek serta menghubungi saya.',
+          examples: 'Gunakan placeholder untuk foto dan email; jangan menambahkan framework atau dependensi eksternal.',
+          notes: 'Sertakan langkah singkat untuk mengganti teks, tautan, dan warna.'
+        },
+        project: {
+          goal: 'Rancang uji coba usaha katering makan siang sehat untuk pekerja kantor di sekitar rumah.',
+          detail: 'Saya bisa memasak 10 porsi per hari, punya modal awal terbatas, dan belum tahu menu yang paling diminati.',
+          options: [true, true, true, true],
+          context: 'Belum ada pelanggan tetap. Saya ingin menguji minat sebelum membeli peralatan tambahan.',
+          audience: 'Saya sendiri dan satu anggota keluarga yang membantu memasak.',
+          format: 'Ordered steps',
+          depth: 'Balanced detail with examples where useful',
+          success: 'Ada rencana uji coba satu minggu dengan biaya, cara mengumpulkan masukan, dan ukuran minat pelanggan yang jelas.',
+          examples: 'Utamakan bahan yang mudah ditemukan dan hindari asumsi bahwa saya sudah memiliki izin atau pelanggan.',
+          notes: 'Tutup dengan tiga tindakan pertama yang bisa dilakukan tanpa biaya besar.'
+        },
+        content: {
+          goal: 'Buat naskah video pendek tentang cara mengenali berita palsu sebelum membagikannya.',
+          detail: 'Ditujukan kepada remaja dan mahasiswa; suasananya santai, tidak menggurui, dan cocok untuk video faceless.',
+          options: [true, true, true, true],
+          context: 'Video akan diunggah ke TikTok atau Reels dan dibuat hanya dengan ponsel.',
+          audience: 'Pengguna media sosial usia 16–24 tahun yang sering menerima berita lewat grup chat.',
+          format: 'Structured bullet points',
+          depth: 'Concise and focused',
+          success: 'Naskah berdurasi sekitar 45 detik, memiliki hook, tiga langkah praktis, dan ajakan untuk memeriksa sumber.',
+          examples: 'Hindari menyebut kasus atau angka spesifik yang belum diverifikasi.',
+          notes: 'Tambahkan ide visual atau teks layar untuk tiap bagian.'
+        },
+        learning: {
+          goal: 'Ajari saya memahami cara kerja event listener di JavaScript dengan contoh sederhana.',
+          detail: 'Saya sudah mengenal variabel, fungsi, dan elemen HTML, tetapi bingung kapan callback dijalankan.',
+          options: [true, true, true],
+          context: 'Saya belajar mandiri dan bisa mencoba contoh di browser tanpa memasang alat tambahan.',
+          audience: 'Pemula yang baru membuat halaman interaktif pertama.',
+          format: 'An explanation with concrete examples',
+          depth: 'Balanced detail with examples where useful',
+          success: 'Saya bisa menjelaskan alur klik sampai fungsi callback berjalan dan membuat satu contoh tombol sendiri.',
+          examples: 'Gunakan contoh tombol penghitung angka; jelaskan istilah teknis saat pertama kali digunakan.',
+          notes: 'Akhiri dengan dua latihan singkat dan jawaban pembahasan.'
+        },
+        general: {
+          goal: 'Bantu saya menyusun rutinitas pagi yang realistis agar lebih siap memulai hari kerja.',
+          detail: 'Rutinitas maksimal 30 menit, tidak memerlukan alat khusus, dan tidak harus dimulai dengan olahraga berat.',
+          options: [true, true],
+          context: 'Saya biasanya bangun pukul 06.30 dan harus berangkat kerja pukul 07.30. Saya sering terburu-buru.',
+          audience: 'Saya sendiri; jadwal kerja dimulai pukul 08.00.',
+          format: 'Ordered steps',
+          depth: 'Concise and focused',
+          success: 'Rutinitas memiliki urutan waktu yang jelas, menyediakan waktu cadangan, dan mudah dicoba selama satu minggu.',
+          examples: 'Hindari saran membeli produk atau mengubah jam bangun secara drastis.',
+          notes: 'Berikan versi singkat untuk hari ketika saya terlambat bangun.'
+        }
+      };
+
+      const TEMPLATES = [
+          {
+            id: 'neo-brutalist',
+            category: 'website',
+            name: 'Neo-Brutalist SaaS',
+            tag: 'Energetic SaaS',
+            img: 'assets/neo-brutalist-saas.jpeg',
+          colors: ['#ffe17c', '#171e19', '#b7c6c2'],
+          summary: 'Landing page SaaS kuning #ffe17c, charcoal #171e19, sage #b7c6c2 dengan border 2px hitam dan hard shadow.',
+          discrepancyNotes: '- The reference spec asks for transparent fill (-webkit-text-stroke) on the keyword and prohibits gradients/soft shadows, whereas the sample screenshot shows white fill inside "CHAOS" and a soft glow behind the browser mockup.\n- The sample screenshot includes minor extra elements not explicitly listed in the spec: a "Log In" link, a secondary "Watch Demo" button, a trial/no-credit-card line under the CTA, and a floating "Just signed up — Sarah J." card.',
+          spec: `# Summary
+
+A vibrant Neo-Brutalist SaaS landing page utilizing a dominant #ffe17c yellow, deep charcoal #171e19, and sage #b7c6c2 accents. It features high-contrast black borders, hard offset shadows, and bold geometric typography to convey professional confidence with a playful edge.
+
+# Style
+
+The style is a modern take on Neo-Brutalism. Typography pairs the high-impact 'Cabinet Grotesk' (weights 400-800) for headings with 'Satoshi' for readability. The palette uses #ffe17c as a primary background, balanced by #171e19 charcoal and #b7c6c2 sage. Visual elements are defined by 2px solid black borders and 4px-8px hard shadows (no blur). Micro-interactions involve 'translate' effects on hover where buttons move 4px to 'fill' their shadow space.
+
+## Spec
+
+Create a design based on Neo-Brutalist principles. Colors: Primary #ffe17c (Yellow), Background #171e19 (Charcoal), Accent #b7c6c2 (Sage), UI #ffffff (White), Text #000000 (Black). Typography: Headings in 'Cabinet Grotesk' (Extrabold, tracking-tighter), Body in 'Satoshi' (Medium, 500). UI Elements: Use 2px solid black borders on all cards, buttons, and sections. Implement 'Hard Shadows' using box-shadow: 4px 4px 0px 0px #000000 for standard elements and 8px 8px 0px 0px #000000 for large containers. Buttons should have a hover state that transforms: translate(4px, 4px) and removes the shadow to simulate a physical press. Include a 32px x 32px radial dot pattern (opacity 10%) on primary yellow backgrounds.
+
+# Layout & Structure
+
+A vertically stacked landing page with high-contrast section transitions. It moves from a high-energy yellow hero to a dark charcoal social proof bar, followed by white/yellow feature grids and a dark-mode 'how it works' flow.
+
+## Navigation
+
+Fixed header at top-0, h-20, background #ffe17c, border-b-2 border-black. Left: Logo with a 10x10 black square icon containing a #ffe17c bolt. Center: Horizontal links in bold Satoshi. Right: 'Start Free Trial' button (Black background, white text, 2px border, hard shadow).
+
+## Hero Section
+
+Two-column grid on #ffe17c background with radial dot pattern. Left column: Badge 'NEW: AI Content Assistant 2.0' (White, pill-shaped, 2px border). Heading: 'Cabinet Grotesk' 8xl, black, with one keyword using -webkit-text-stroke: 2px black and transparent fill. CTA group: Primary black button with 8px hard shadow, secondary white button with 4px hard shadow. Right column: Browser mockup (White, 2px border, 12px hard shadow) showing a dashboard with revenue charts and sage-colored accent panels.
+
+## Social Proof Marquee
+
+Full-width bar, background #171e19, border-b-2 border-black. Contains a continuous horizontal marquee of brand names (ACME, GLOBEX, etc.) in Cabinet Grotesk, color #b7c6c2, 50% opacity, moving infinitely at a slow linear pace.
+
+## Problem vs Solution
+
+White background section. Two large 3xl-rounded cards side-by-side. Card A (Problem): #f4f4f5, 2px dashed gray border, 70% opacity. Card B (Solution): #ffe17c, 2px solid black border, 8px hard shadow. Both cards use bold lists with custom check/x icons.
+
+## Feature Grid
+
+Background #ffe17c, border-y-2 border-black. 3-column grid of white cards. Each card: 2px border, 4px hard shadow. Top of card features a 16x16 icon box in #b7c6c2 that turns #ffe17c on hover. Headings are Cabinet Grotesk 2xl.
+
+## How It Works
+
+Dark mode section (Background #171e19). 3-step horizontal flow. Steps are marked by large 24x24 circles with 4px colored 'glow' borders (Sage, Yellow, White). Steps are connected by a dark gray #272727 horizontal line.
+
+## Use Case Personas
+
+White background. 3-column bento-style grid. Card 1: Sage (#b7c6c2). Card 2: Yellow (#ffe17c) with 8px hard shadow. Card 3: Dark Gray (#272727) with white text. Each card features a white 'pill' badge at the top indicating the user type.
+
+## Testimonials
+
+Background #b7c6c2. Grid of 3 white cards. Unique styling: Cards have asymmetric corner rounding (Top-Right and Bottom-Left are 3xl, Top-Left and Bottom-Right are 2px). Includes a 5-star rating in #ffbc2e yellow.
+
+## Final CTA & Footer
+
+Final CTA on #ffe17c with large centered heading. Footer in #171e19 with 4 columns. Social icons are 10x10 squares (#272727) with light gray borders that turn Yellow/Black on hover.
+
+# Special Components
+
+## Neo-Brutalist Push Button
+
+A high-contrast button that visually 'depresses' when hovered or clicked.
+
+Implementation: background-color: #000; color: #fff; padding: 1rem 2rem; border: 2px solid #000; border-radius: 0.75rem; box-shadow: 8px 8px 0px 0px #000; transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); On Hover: transform: translate(4px, 4px); box-shadow: 4px 4px 0px 0px #000;
+
+## Browser Mockup Dashboard
+
+A stylized application UI container for marketing visuals.
+
+Implementation: Background white, border 2px solid black, border-radius 1rem, shadow 12px 12px 0px black. Header bar: background black, contains three small colored circles (Red #ff5f57, Yellow #febc2e, Green #28c840). Content area uses a grid layout with sage #b7c6c2 and charcoal #171e19 internal cards.
+
+# Special Notes
+
+MUST: Maintain a strict 2px border-width on all interactive elements. MUST: Use only hex values #ffe17c, #171e19, and #b7c6c2 for branded sections. MUST: Ensure all shadows have 0 blur radius. DO NOT: Use gradients or soft shadows. DO NOT: Use rounded corners on buttons larger than 12px; keep the aesthetic geometric.`
+        },
+        {
+          id: 'swiss-editorial',
+          category: 'website',
+          name: 'Swiss Editorial Minimalist',
+          tag: 'Editorial / Luxury',
+          img: 'assets/swiss-editorial.jpeg',
+          colors: ['#f2f2f2', '#111111', '#b6b5b5'],
+          summary: 'Monokrom tipografi-sentris #f2f2f2 & #111111 dengan efek Echo Stack dan grid asimetris.',
+          discrepancyNotes: '- The JSON mentions shifting echo layers left and up by 0.04em, whereas the screenshot shows a centered stack extending symmetrically slightly past both left and right edges.\n- The phrase "Background colors: #bfbfbf, #c9c9c9, #d1d1d1, #d9d9d9" for the Echo Stack layers should be implemented as CSS text color rather than box background-color.\n- The sample screenshot adds a small quote mark icon above the narrative quote and uses a lighter font weight than bold 700.',
+          spec: `{
+  "summary": "A sophisticated, typography-first design system using heavy geometric sans-serifs, offset text layering (echoes), and a clean, high-contrast monochromatic color palette to create an editorial, luxury-brutalist aesthetic.",
+  "style": {
+    "description": "The style is defined by its Swiss minimalist roots: heavy use of 'Clash Display' for bold, oversized headlines and 'Satoshi' for clean, functional body text. Colors are strictly neutral (#f2f2f2 background, #111111 text) with a gradient of grays (#bfbfbf to #d9d9d9) used for depth-creating background layers. The aesthetic is devoid of traditional icons or illustrative fluff, relying instead on geometric shapes, sharp borders, and high-impact font pairing.",
+    "prompt": "Create a high-contrast minimalist UI using a Swiss-style aesthetic. \\n- **Palette**: Backgrounds in off-white (#f2f2f2), primary text in deep black (#111111), and secondary elements in muted grays (#b6b5b5, #838282).\\n- **Typography**: Headlines in 'Clash Display' (bold, weight 700), tracking -0.05em, leading 0.9. Body text in 'Satoshi' (medium, weight 500). \\n- **The Echo Effect**: Primary hero text should be layered with 4-5 background repetitions. Each background layer is offset by -0.04em, -0.08em, -0.12em, and -0.16em respectively, with colors fading from #bfbfbf to #d9d9d9.\\n- **Micro-interactions**: Use 700ms cubic-bezier(0.77, 0, 0.175, 1) for image reveals (clip-path: inset). Interactive elements should utilize grayscale-to-color transitions and subtle scale transforms (1.05x)."
+  },
+  "layout_and_structure": {
+    "description": "The structure follows a clean vertical flow with significant whitespace and an asymmetrical grid for showcase sections. It moves from a high-impact typographic hero to a structured three-column informational grid, followed by a dynamic masonry-style image layout.",
+    "prompts": [
+      {
+        "part": "Navigation",
+        "prompt": "Sticky header with a height of 80px. Background: #f2f2f2 with 90% opacity and backdrop-blur(12px). Links: 14px uppercase Satoshi with 120ms color transition to #b6b5b5. Include a pill-shaped contact button with a 1px solid #1e1e1e border that inverts on hover."
+      },
+      {
+        "part": "Hero Section",
+        "prompt": "Full-width section with a height of 70vh to 100vh. Center-align a massive text element (11vw or 180px). Implement the 'Echo Stack' with at least 4 layers of background text in varying light gray tones. Ensure the main foreground text is #111111. No imagery, just pure typographic weight."
+      },
+      {
+        "part": "Philosophy / Narrative Section",
+        "prompt": "Centered block with a vertical hairline divider (1px #1e1e1e/10) leading into the section. Large-scale quote (4xl to 6xl) using Clash Display, featuring a single keyword in a contrasting serif italic font for editorial flair. Beneath, a 3-column grid with 32px gaps, each column featuring a bold H3 and light-weight Satoshi body text."
+      },
+      {
+        "part": "Asymmetrical Showcase Grid",
+        "prompt": "A 12-column grid featuring mixed aspect ratios. Section include: 1. A large 8-column rectangular card with rounded-sm corners. 2. A vertical 4-column pill-shaped card (full border-radius). 3. A circular 5-column aspect-square image. 4. A wide 7-column rectangle. All images should start with a 20% grayscale filter, transitioning to 100% color and 1.05x scale on hover."
+      },
+      {
+        "part": "Bespoke Service Cards",
+        "prompt": "3-column grid of cards with #1e1e1e/10 borders. Backgrounds transition from transparent to #ffffff on hover. Each card contains a small geometric icon container (64x64px) that rotates 12 degrees on hover. Use arrow-right icons for CTAs with a tracking-wide bold Satoshi font."
+      },
+      {
+        "part": "Footer",
+        "prompt": "Deep dark theme (#1e1e1e) with 60% opacity off-white text (#f6f6f6). 4-column layout including brand summary, navigation, company links, and contact details with Lucide-style line icons. Include a thin 5% opacity white top border."
+      }
+    ]
+  },
+  "special_ui_components": [
+    {
+      "component": "Typographic Echo Stack",
+      "description": "A rhythmic text layering technique using CSS absolute positioning.",
+      "prompt": "Layer 5 instances of the same word. The top layer is #111111. Layers 2-5 are positioned absolutely beneath it, each shifted left and up by increments of 0.04em. Background colors: #bfbfbf, #c9c9c9, #d1d1d1, #d9d9d9. Set pointer-events: none for all background layers."
+    },
+    {
+      "component": "Pill-Shaped Vertical Showcase",
+      "description": "A high-aspect ratio container with full border radius for editorial imagery.",
+      "prompt": "Container with height: 500px and border-radius: 9999px. Overflow: hidden. Inside, place an image that scales on hover. Center a circular overlay that only becomes visible (opacity 1) when the parent is hovered, containing secondary text in a thin border."
+    }
+  ]
+}`
+        },
+        {
+          id: 'universal-video',
+          category: 'content',
+          name: 'Universal Video Spec',
+          tag: 'Sora / Kling / Runway',
+          img: 'assets/universal-video.jpeg',
+          colors: ['#000000', '#ffffff', '#333333'],
+          summary: 'Template universal untuk video AI (Aspect ratio, shot size, motion, lighting, audio).',
+          discrepancyNotes: '',
+          spec: `[Aspect ratio, e.g., 16:9 or 9:16], [duration, e.g., 6–8 seconds]. [Shot size] of [subject + specific appearance/wardrobe] in [setting/environment]. [Single main action/motion]. Camera: [movement, e.g., slow dolly in, smooth pan, locked-off tripod]. Lighting & look: [light source + mood, e.g., warm window light, soft overcast, film grain]. Audio: [ambient sound, dialogue, or no music]. Avoid: [no on-screen text, extra limbs, abrupt cuts].`
+        },
+        {
+          id: 'cinematic-scene',
+          category: 'content',
+          name: 'Cinematic Scene',
+          tag: 'Atmospheric Video',
+          img: 'assets/cinematic-scene.jpeg',
+          colors: ['#1a1a1a', '#e6b800', '#4d4d4d'],
+          summary: 'Establishing shot sinematik dengan 35mm film grain, depth of field tipis, dan palet moody/warm.',
+          discrepancyNotes: '',
+          spec: `Wide establishing shot of [location] at [golden hour/rainy night], [character] [action]. Slow dolly-in, 35mm film grain, shallow depth of field, [moody/warm] palette, [8s], [16:9].`
+        },
+        {
+          id: 'cinematic-street-storytelling',
+          category: 'content',
+          name: 'Cinematic Street Storytelling (Moody Night)',
+          tag: 'Moody Night / Tokyo',
+          img: 'assets/cinematic-street-storytelling.jpeg',
+          colors: ['#0a0a0a', '#ff2e88', '#00e5ff'],
+          summary: 'Tracking shot malam hari di gang Tokyo berair: tren coat, payung plastik, refleksi neon pink-cyan.',
+          discrepancyNotes: '',
+          spec: `Medium tracking shot following a young woman in an oversized charcoal trench coat walking briskly down a rain-slicked Tokyo alleyway at night. She holds a clear plastic umbrella, glancing back over her shoulder as neon pink and cyan kanji signs reflect in the puddles below. Smooth Steadicam follow shot at eye level, 35mm anamorphic lens, subtle film grain, wet skin highlights, teal-and-orange cinema grade, 8s, 16:9 widescreen. Sound: steady rainfall on plastic umbrella, distant city hum, footsteps on wet pavement. Avoid: morphing face, extra limbs, jerky cuts.`
+        },
+        {
+          id: 'commercial-product-ad',
+          category: 'content',
+          name: 'Commercial Product Ad (Skincare / Beverage)',
+          tag: 'Macro Product / 9:16',
+          img: 'assets/commercial-product-ad.jpeg',
+          colors: ['#0a0a0a', '#c97b2e', '#e6d5b8'],
+          summary: 'Macro close-up botol serum di batu vulkanik basah dengan tetesan air, golden-hour, orbit lambat 9:16.',
+          discrepancyNotes: '',
+          spec: `Macro close-up at a 45-degree angle of a frosted glass serum bottle resting on wet black volcanic stone. Crystal-clear water droplets slowly bead down the glass as a soft golden-hour sunbeam sweeps left to right across the label. Ultra-slow 15-degree camera orbit, 85mm macro lens, f/2.8 shallow depth of field, crisp specular highlights, rich amber and charcoal color grade, 6s, vertical 9:16. Sound: gentle water droplet clink and soft ambient room tone, no music. Avoid: warped text, blurred logo, extra droplets floating mid-air.`
+        },
+        {
+          id: 'stylized-anime-ghibli',
+          category: 'content',
+          name: 'Stylized Anime / Ghibli-Inspired Scene',
+          tag: 'Hand-Painted Cel Anime',
+          img: 'assets/stylized-anime-ghibli.jpeg',
+          colors: ['#7fc8e8', '#a8d081', '#fff3d6'],
+          summary: 'Establishing shot anime 1990s cel-animated: anak di atap stasiun bukit menghadap laut, awan kumulus.',
+          discrepancyNotes: '',
+          spec: `Wide establishing shot in hand-painted 1990s cel-animated anime style of a boy sitting on the grassy roof of a hillside train station overlooking a sparkling blue sea. Summer cumulonimbus clouds drift slowly across the sky while tall green grass and his white shirt ripple in a warm coastal breeze. Gentle upward tilt camera move, soft watercolor background textures, warm nostalgic sunlight, 8s, 16:9. Sound: cicadas chirping, gentle wind through grass, distant train crossing bell. Avoid: 3D CGI shading, modern digital sharpness, flickering lines.`
+        },
+        {
+          id: 'talking-head-ugc',
+          category: 'content',
+          name: 'Talking-Head UGC / Creator Clip (Native Audio)',
+          tag: 'UGC / Native Audio',
+          img: 'assets/talking-head-ugc.jpeg',
+          colors: ['#e8d5b7', '#8b5e3c', '#f5f1ea'],
+          summary: 'Medium close-up eye-level kreator di meja kayu kamar minimalis, handheld micro-sway, dialog lavalier 9:16.',
+          discrepancyNotes: '',
+          spec: `Eye-level medium close-up of a friendly 28-year-old creator sitting at a minimalist wooden desk in a sunlit modern bedroom with plants softly blurred behind him. Slight natural handheld micro-sway, 35mm lens, soft diffused window key light, natural skin texture. At 1.5s, he leans slightly forward, smiles, and says in a clear, conversational voice: "Stop rewriting your prompts from scratch—lock the camera and lighting first." Sound: crisp lavalier mic voice, faint room tone, no background music, 8s, vertical 9:16. Avoid: lip-sync drift, robotic blinking, beauty-filter smoothing.`
+        },
+        {
+          id: 'soft-wellness',
+          category: 'website',
+          name: 'Soft Digital Wellness',
+          tag: 'Mobile-First Pastel',
+          img: 'assets/softly-wellness.jpeg',
+          colors: ['#FDFCF8', '#FFB7B2', '#E8EFE8', '#EFEDF4'],
+          summary: 'Nuansa pastel hangat #FDFCF8, coral #FFB7B2, sage #E8EFE8, lavender #EFEDF4 dengan tekstur grain lembut.',
+          discrepancyNotes: '- The sample screenshot includes a small waitlist pill badge above the hero headline that is not explicitly written in the hero spec.\n- Standard CSS cannot smoothly animate height: 0 to height: auto; use grid-template-rows (0fr to 1fr) or max-height for the FAQ accordion transition.\n- Keep pointer-events: none on the fixed z-index: 50 grain overlay so buttons and links remain clickable.',
+          spec: `# Summary
+
+Design a 'Softly' themed mobile-first landing page for a digital wellness app using a warm, desaturated pastel palette, high-end grain textures, and fluid, low-velocity animations. The UI should feel like a 'digital living room'—minimalist, tactile, and intentionally slow.
+
+# Style
+
+The style essence combines 'Digital Minimalism' with 'Gen-Z Lifestyle' aesthetics. Typography pairs the clean, rounded 'Outfit' sans-serif with the whimsical 'Reenie Beanie' cursive. The color story uses #292524 for soft-black text against a primary background of #FDFCF8. Visual depth is achieved through high-radius blurs on background blobs and a persistent 35% opacity SVG noise/grain overlay for a paper-like feel.
+
+## Spec
+
+Create a visual style based on 'Digital Wellness'. 
+- **Color Palette**: Background: #FDFCF8; Sage: #E8EFE8; Lavender: #EFEDF4; Peach/Coral: #FFB7B2 (Primary Accent); Dark Text: #292524; Muted Text: #78716C.
+- **Typography**: Primary font: 'Outfit' (Sans-serif), Headings at 48px-96px with tracking-tight (-0.025em), Sentence-case only. Accent font: 'Reenie Beanie' (Cursive) for expressive emphasis.
+- **Visual Effects**: 0.35 opacity fractal noise grain overlay. Border-radius: 2rem to 4rem for all containers. Soft shadows: 0 4px 20px -2px rgba(0,0,0,0.05).
+- **Animations**: Use 'reveal-on-scroll' (translateY: 30px to 0, opacity 0 to 1, duration 0.8s). Floating animations for background blobs (6s loop, translateY +/- 10px).
+
+# Layout & Structure
+
+A vertical, single-column flow designed for mobile-first consumption. It transitions from a spacious hero to interactive horizontal scrolls, ending in high-contrast (dark on light) conversion sections.
+
+## Navigation
+
+Floating pill-shaped nav bar: 70% white opacity, 20px backdrop-blur. Contains a small circular logo (Coral #FFB7B2 with white dot), text links in 14px Outfit Medium, and a dark stone (#292524) pill CTA button. Width should be constrained to 100% minus 32px on mobile.
+
+## Hero Section
+
+Center-aligned layout. Two large blurred background blobs (#FFE4E1 and #E6E6FA) at 60% opacity. Headline uses 72px Outfit with a handwritten cursive word inserted for emphasis. Sub-headline max-width 500px. Dual CTA buttons: primary pill in Coral #FFB7B2 with soft shadow, secondary pill in white with 1px stone-200 border.
+
+## Horizontal Scenario Scroll
+
+A list of cards that scroll horizontally. Each card: 288px width, 160px height, white background, rounded-3xl (24px). Top-left timestamp in 14px stone-400, bottom text in 20px stone-800. On hover, the text color should change to a pastel accent.
+
+## App Experience Preview
+
+A three-mockup stacked layout. Center phone is 300x620px, fully opaque, with a Coral (#FFB7B2) pulsing 'Breathe' button. Left and right phones are 280x580px, 80% opacity, slightly translated vertically (left +48px, right +96px) to create a cascading effect. Use Sage (#E8EFE8) and Lavender (#EFEDF4) for screen backgrounds.
+
+## Diary Entry Testimonials
+
+Two-column grid for desktop, single for mobile. Cards should have a slight rotation (+1 or -1 degree) to mimic physical notes. Background: White. Signature style: A 32px horizontal line followed by 'Reenie Beanie' cursive text in 24px stone-500.
+
+## Waitlist Conversion
+
+Full-width section with a central focus. Background uses high-blur floating gradients. Feature a dark stone #292524 rounded-square icon at the top with a coral dot. Form: Email input (rounded-full, bg-stone-50) and a black submit button that scales up on hover.
+
+# Special Components
+
+## Interactive FAQ Accordion
+
+Smooth expanding/collapsing questions with icon rotation.
+
+Container: white background, 16px rounded corners, 1px stone-100 border. Header: 24px padding, 500 weight text, 'plus' icon that rotates 45 degrees. Content: Transition from height 0 to auto using duration-500ms ease-in-out. Reveal text with bottom padding 24px.
+
+## Grain Overlay
+
+A fixed div covering the viewport with z-index 50. Background-image uses an SVG filter with feTurbulence (baseFrequency 0.65). Mix-blend-mode: overlay. Opacity: 0.35. Pointer-events: none.`
+        },
+        {
+          id: 'explain-from-zero',
+          category: 'learning',
+          type: 'task',
+          name: 'Explain from Zero',
+          tag: 'Belajar',
+          colors: [],
+          summary: 'Penjelasan sederhana, analogi, contoh nyata, lalu kuis singkat.',
+          discrepancyNotes: '',
+          spec: `1. Explain the core idea in plain language, assuming no prior knowledge. Define every technical term.
+2. Give one everyday analogy and say where it stops being accurate.
+3. Walk through one concrete example step by step.
+4. List common misconceptions.
+5. End with 3 short quiz questions. Wait for the learner's answers before revealing solutions.`
+        },
+        {
+          id: 'mvp-planner',
+          category: 'project',
+          type: 'task',
+          name: 'MVP Planner',
+          tag: 'Proyek',
+          colors: [],
+          summary: 'Tujuan, versi terkecil, langkah, risiko, dan tugas pertama.',
+          discrepancyNotes: '',
+          spec: `1. Restate the goal and the target user in two sentences.
+2. Define the smallest version that proves the idea works, and list what to leave out.
+3. Break the build into ordered steps, each with a clear done condition.
+4. Identify the biggest risks and weakest assumptions, with a cheap way to test each.
+5. End with one first task that can be finished today.`
+        },
+        {
+          id: 'problem-solver',
+          category: 'general',
+          type: 'task',
+          name: 'Problem Solver',
+          tag: 'Umum',
+          colors: [],
+          summary: 'Rumusan masalah, beberapa opsi, untung-rugi, dan rekomendasi.',
+          discrepancyNotes: '',
+          spec: `1. Restate the problem and the constraints.
+2. Identify likely root causes, separating facts from assumptions.
+3. Propose 3 meaningfully different options.
+4. Compare their benefits, costs, and risks.
+5. Recommend one, explain why, and give the next concrete action.`
+        },
+        {
+          id: 'debugging-helper',
+          category: 'website',
+          type: 'task',
+          name: 'Debugging Helper',
+          tag: 'Coding',
+          colors: [],
+          summary: 'Jelaskan error, cari penyebab, lalu perbaiki dan tes langkah demi langkah.',
+          discrepancyNotes: '',
+          spec: `1. Restate the expected behavior, the actual behavior, and the exact error message. Ask for any that are missing.
+2. List the most likely causes, ranked, and how to check each one.
+3. Confirm the root cause before changing code.
+4. Give the smallest fix and explain why it works.
+5. Describe how to test the fix and check that nothing else broke.`
+        }
+      ];
+
+      // Safe localStorage helpers
+      function checkStorage() {
+        try {
+          const testKey = '__pb_test__';
+          window.localStorage.setItem(testKey, '1');
+          window.localStorage.removeItem(testKey);
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      const storageAvailable = checkStorage();
+
+      function safeGet(key) {
+        if (!storageAvailable) return null;
+        try {
+          return window.localStorage.getItem(key);
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function safeSet(key, val) {
+        if (!storageAvailable) return false;
+        try {
+          window.localStorage.setItem(key, val);
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function safeRemove(key) {
+        if (!storageAvailable) return false;
+        try {
+          window.localStorage.removeItem(key);
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      // Formatting helpers
+      function formatHHMM(iso) {
+        try {
+          const d = new Date(iso);
+          if (isNaN(d.getTime())) return '';
+          return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+        } catch (err) {
+          return '';
+        }
+      }
+
+      function formatDateTime(iso) {
+        try {
+          const d = new Date(iso);
+          if (isNaN(d.getTime())) return '';
+          const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+          return d.getDate() + ' ' + months[d.getMonth()] + ' \u2022 ' + formatHHMM(iso);
+        } catch (err) {
+          return '';
+        }
+      }
+
+      // DOM elements
+      const draftDot = document.getElementById('draft-dot');
+      const draftStatusText = document.getElementById('draft-status-text');
+      const clearDraftBtn = document.getElementById('clear-draft-btn');
+
+      const goalInput = document.getElementById('goal');
+      const goalNote = document.getElementById('goal-note');
+      const categorySelect = document.getElementById('category');
+      const fillExampleBtn = document.getElementById('fill-example-btn');
+      const adaptivePanels = document.querySelectorAll('.adaptive-panel');
+      const extraNotesInput = document.getElementById('extra-notes');
+
+      const advancedAccordion = document.getElementById('advanced-accordion');
+      const advancedCountEl = document.getElementById('advanced-count');
+      const contextInput = document.getElementById('context');
+      const audienceInput = document.getElementById('audience');
+      const outputFormatSelect = document.getElementById('output-format');
+      const responseDepthSelect = document.getElementById('response-depth');
+      const successCriteriaInput = document.getElementById('success-criteria');
+      const examplesInput = document.getElementById('examples');
+
+      const tplPrev = document.getElementById('tpl-prev');
+      const tplNext = document.getElementById('tpl-next');
+      const tplTrack = document.getElementById('tpl-track');
+      const tplDots = document.getElementById('tpl-dots');
+      const tplSelectedBar = document.getElementById('tpl-selected-bar');
+      const tplSelectedName = document.getElementById('tpl-selected-name');
+      const tplClearBtn = document.getElementById('tpl-clear-btn');
+      const tplAdaptCheckbox = document.getElementById('tpl-adapt');
+      const tplIncludeNotesCheckbox = document.getElementById('tpl-include-notes');
+
+      const translateModeSelect = document.getElementById('translate-mode');
+      const finalLanguageSelect = document.getElementById('final-language');
+      const generateBtn = document.getElementById('generate-btn');
+      const outputBox = document.getElementById('output');
+      const outputCount = document.getElementById('output-count');
+      const copyBtn = document.getElementById('copy-btn');
+      const downloadTxtBtn = document.getElementById('download-txt-btn');
+      const downloadMdBtn = document.getElementById('download-md-btn');
+      const resetBtn = document.getElementById('reset-btn');
+      const outputStatus = document.getElementById('output-status');
+
+      const clearHistoryBtn = document.getElementById('clear-history-btn');
+      const historyListEl = document.getElementById('history-list');
+
+      const specModal = document.getElementById('spec-modal');
+      const specModalTitle = document.getElementById('spec-modal-title');
+      const specModalCloseIcon = document.getElementById('spec-modal-close-icon');
+      const specModalSwatches = document.getElementById('spec-modal-swatches');
+      const specModalSummary = document.getElementById('spec-modal-summary');
+      const specModalPre = document.getElementById('spec-modal-pre');
+      const specModalNotes = document.getElementById('spec-modal-notes');
+      const specModalCopy = document.getElementById('spec-modal-copy');
+      const specModalSelect = document.getElementById('spec-modal-select');
+      const specModalClose = document.getElementById('spec-modal-close');
+
+      // State
+      let selectedTemplateId = null;
+      let activeModalTplId = null;
+      let isRestoring = false;
+      let draftTimer = null;
+      let copyTimer = null;
+      let modalCopyTimer = null;
+      let clearDraftConfirmArmed = false;
+      let clearDraftConfirmTimer = null;
+      let clearHistoryConfirmArmed = false;
+      let clearHistoryConfirmTimer = null;
+      let historyItems = [];
+
+      function getTemplateById(id) {
+        return TEMPLATES.find(function (t) { return t.id === id; }) || null;
+      }
+
+      // Safe clipboard helper
+      function copyTextSafe(text, onSuccess, onFail) {
+        if (!text) return;
+
+        function fallback() {
+          try {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            temp.setAttribute('readonly', '');
+            temp.style.position = 'fixed';
+            temp.style.top = '-9999px';
+            temp.style.opacity = '0';
+            document.body.appendChild(temp);
+            temp.focus();
+            temp.select();
+            const ok = document.execCommand('copy');
+            document.body.removeChild(temp);
+            if (ok) {
+              onSuccess();
+            } else {
+              onFail();
+            }
+          } catch (err) {
+            onFail();
+          }
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onSuccess).catch(fallback);
+        } else {
+          fallback();
+        }
+      }
+
+      function setOutputStatus(msg, isWarning) {
+        outputStatus.textContent = msg;
+        outputStatus.style.color = isWarning ? 'var(--warn)' : 'var(--ok)';
+        outputStatus.hidden = false;
+      }
+
+      function updateOutputTools() {
+        const text = outputBox.value;
+        const trimmed = text.trim();
+        const words = trimmed ? trimmed.split(/\s+/u).length : 0;
+        const characters = Array.from(text).length;
+        outputCount.textContent = words + ' kata · ' + characters + ' karakter';
+        downloadTxtBtn.disabled = !trimmed;
+        downloadMdBtn.disabled = !trimmed;
+      }
+
+      function downloadOutput(extension) {
+        const text = outputBox.value;
+        if (!text.trim()) return;
+        try {
+          const mimeType = extension === 'md' ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8';
+          const blob = new Blob([text], { type: mimeType });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = 'prompt-builder.' + extension;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        } catch (err) {
+          setOutputStatus('Gagal menyiapkan file unduhan. Kamu bisa menyalin prompt secara manual.', true);
+        }
+      }
+
+      function markPromptOutdated() {
+        if (isRestoring) return;
+        if (outputBox.value.trim()) {
+          setOutputStatus('Input berubah. Klik \u201CBuat Prompt\u201D untuk memperbarui hasil.', true);
+        }
+      }
+
+      // Draft Bar 2-click inline confirm helpers
+      function disarmClearDraft() {
+        clearDraftConfirmArmed = false;
+        clearTimeout(clearDraftConfirmTimer);
+        clearDraftBtn.textContent = 'Hapus draft';
+        clearDraftBtn.classList.remove('is-confirm');
+      }
+
+      function updateDraftBar(msg, hasDraft, dotState) {
+        draftStatusText.textContent = msg;
+        draftDot.classList.toggle('is-warn', dotState === 'warn');
+        draftDot.classList.toggle('is-muted', dotState === 'muted');
+        disarmClearDraft();
+        clearDraftBtn.hidden = !hasDraft || !storageAvailable;
+      }
+
+      // History 2-click inline confirm helpers
+      function disarmClearHistory() {
+        clearHistoryConfirmArmed = false;
+        clearTimeout(clearHistoryConfirmTimer);
+        clearHistoryBtn.textContent = 'Hapus semua';
+        clearHistoryBtn.classList.remove('is-confirm');
+        clearHistoryBtn.hidden = historyItems.length === 0;
+      }
+
+      // Advanced accordion badge count
+      function getAdvancedFilledCount() {
+        const values = [
+          contextInput.value,
+          audienceInput.value,
+          outputFormatSelect.value,
+          responseDepthSelect.value,
+          successCriteriaInput.value,
+          examplesInput.value
+        ];
+        return values.filter(function (v) { return typeof v === 'string' && v.trim() !== ''; }).length;
+      }
+
+      function updateAdvancedCount() {
+        const count = getAdvancedFilledCount();
+        advancedCountEl.textContent = count + '/6 terisi';
+        advancedCountEl.classList.toggle('has-values', count > 0);
+        return count;
+      }
+
+      // Adaptive panels
+      function updateAdaptivePanel() {
+        const selected = categorySelect.value;
+        adaptivePanels.forEach(function (panel) {
+          panel.hidden = panel.dataset.cat !== selected;
+        });
+      }
+
+      function fillCategoryExample() {
+        const example = CATEGORY_EXAMPLES[categorySelect.value];
+        if (!example) return;
+        isRestoring = true;
+        try {
+          goalInput.value = example.goal;
+          extraNotesInput.value = example.notes;
+          contextInput.value = example.context;
+          audienceInput.value = example.audience;
+          outputFormatSelect.value = example.format;
+          responseDepthSelect.value = example.depth;
+          successCriteriaInput.value = example.success;
+          examplesInput.value = example.examples;
+          translateModeSelect.value = 'ai';
+          finalLanguageSelect.value = 'id';
+
+          adaptivePanels.forEach(function (panel) {
+            const detailInput = panel.querySelector('input[type="text"]');
+            if (detailInput) detailInput.value = '';
+            panel.querySelectorAll('.adaptive-opt').forEach(function (checkbox) {
+              checkbox.checked = checkbox.defaultChecked;
+            });
+          });
+          const activePanel = document.querySelector('.adaptive-panel[data-cat="' + categorySelect.value + '"]');
+          if (activePanel) {
+            const detailInput = activePanel.querySelector('input[type="text"]');
+            if (detailInput) detailInput.value = example.detail;
+            activePanel.querySelectorAll('.adaptive-opt').forEach(function (checkbox, index) {
+              checkbox.checked = Boolean(example.options[index]);
+            });
+          }
+
+          document.querySelectorAll('input[name="ai-rule"]').forEach(function (checkbox) {
+            checkbox.checked = checkbox.defaultChecked;
+          });
+          const metaRadio = document.querySelector('input[name="output-mode"][value="meta"]');
+          if (metaRadio) metaRadio.checked = true;
+          selectedTemplateId = null;
+          tplAdaptCheckbox.checked = true;
+          tplIncludeNotesCheckbox.checked = false;
+          advancedAccordion.open = true;
+          outputBox.value = '';
+          copyBtn.disabled = true;
+          clearTimeout(copyTimer);
+          copyBtn.textContent = 'Salin Prompt';
+          goalNote.hidden = true;
+        } finally {
+          isRestoring = false;
+        }
+        updateAdaptivePanel();
+        updateAdvancedCount();
+        updateTemplateUI();
+        updateCarouselControls();
+        updateOutputTools();
+        markPromptOutdated();
+        saveDraft();
+        setOutputStatus('Contoh kategori dimuat. Silakan sesuaikan isinya dengan kebutuhanmu.', false);
+      }
+
+      // Snapshot capture & restore
+      function captureSnapshot() {
+        const adaptiveDetails = {};
+        const adaptiveChecks = {};
+
+        adaptivePanels.forEach(function (panel) {
+          const cat = panel.dataset.cat;
+          const textInput = panel.querySelector('input[type="text"]');
+          adaptiveDetails[cat] = textInput ? textInput.value : '';
+          adaptiveChecks[cat] = Array.from(panel.querySelectorAll('.adaptive-opt')).map(function (el) {
+            return el.checked;
+          });
+        });
+
+        const aiRules = Array.from(document.querySelectorAll('input[name="ai-rule"]')).map(function (el) {
+          return el.checked;
+        });
+
+        const modeEl = document.querySelector('input[name="output-mode"]:checked');
+
+        return {
+          goal: goalInput.value,
+          category: categorySelect.value,
+          extraNotes: extraNotesInput.value,
+          context: contextInput.value,
+          audience: audienceInput.value,
+          outputFormat: outputFormatSelect.value,
+          responseDepth: responseDepthSelect.value,
+          successCriteria: successCriteriaInput.value,
+          examples: examplesInput.value,
+          translateMode: translateModeSelect.value,
+          finalLanguage: finalLanguageSelect.value,
+          adaptiveDetails: adaptiveDetails,
+          adaptiveChecks: adaptiveChecks,
+          aiRules: aiRules,
+          outputMode: modeEl ? modeEl.value : 'meta',
+          selectedTemplateId: selectedTemplateId,
+          tplAdapt: tplAdaptCheckbox.checked,
+          tplIncludeNotes: tplIncludeNotesCheckbox.checked,
+          output: outputBox.value,
+          savedAt: new Date().toISOString()
+        };
+      }
+
+      function hasMeaningfulData(snap) {
+        if (!snap || typeof snap !== 'object') return false;
+        const fields = [
+          snap.goal,
+          snap.extraNotes,
+          snap.context,
+          snap.audience,
+          snap.outputFormat,
+          snap.responseDepth,
+          snap.successCriteria,
+          snap.examples,
+          snap.output
+        ];
+        if (fields.some(function (v) { return typeof v === 'string' && v.trim() !== ''; })) return true;
+        if (snap.selectedTemplateId) return true;
+        if (snap.adaptiveDetails && typeof snap.adaptiveDetails === 'object') {
+          return Object.values(snap.adaptiveDetails).some(function (v) {
+            return typeof v === 'string' && v.trim() !== '';
+          });
+        }
+        return false;
+      }
+
+      function applySnapshot(snap, autoOpenAdvanced) {
+        if (!snap || typeof snap !== 'object') return;
+        isRestoring = true;
+        try {
+          goalInput.value = typeof snap.goal === 'string' ? snap.goal : '';
+          categorySelect.value = (typeof snap.category === 'string' && CATEGORY_CONFIG[snap.category]) ? snap.category : 'website';
+          extraNotesInput.value = typeof snap.extraNotes === 'string' ? snap.extraNotes : '';
+          contextInput.value = typeof snap.context === 'string' ? snap.context : '';
+          audienceInput.value = typeof snap.audience === 'string' ? snap.audience : '';
+          outputFormatSelect.value = typeof snap.outputFormat === 'string' ? snap.outputFormat : '';
+          responseDepthSelect.value = typeof snap.responseDepth === 'string' ? snap.responseDepth : '';
+          successCriteriaInput.value = typeof snap.successCriteria === 'string' ? snap.successCriteria : '';
+          examplesInput.value = typeof snap.examples === 'string' ? snap.examples : '';
+          translateModeSelect.value = (snap.translateMode === 'endpoint' || snap.translateMode === 'ai') ? snap.translateMode : 'ai';
+          finalLanguageSelect.value = ['id', 'en', 'input'].includes(snap.finalLanguage) ? snap.finalLanguage : 'id';
+
+          adaptivePanels.forEach(function (panel) {
+            const cat = panel.dataset.cat;
+            const textInput = panel.querySelector('input[type="text"]');
+            if (textInput) {
+              textInput.value = (snap.adaptiveDetails && typeof snap.adaptiveDetails[cat] === 'string')
+                ? snap.adaptiveDetails[cat]
+                : '';
+            }
+            const checks = panel.querySelectorAll('.adaptive-opt');
+            if (snap.adaptiveChecks && Array.isArray(snap.adaptiveChecks[cat])) {
+              checks.forEach(function (el, idx) {
+                if (typeof snap.adaptiveChecks[cat][idx] === 'boolean') {
+                  el.checked = snap.adaptiveChecks[cat][idx];
+                }
+              });
+            } else {
+              checks.forEach(function (el) { el.checked = el.defaultChecked; });
+            }
+          });
+
+          const ruleEls = document.querySelectorAll('input[name="ai-rule"]');
+          if (Array.isArray(snap.aiRules)) {
+            ruleEls.forEach(function (el, idx) {
+              if (typeof snap.aiRules[idx] === 'boolean') {
+                el.checked = snap.aiRules[idx];
+              }
+            });
+          } else {
+            ruleEls.forEach(function (el) { el.checked = el.defaultChecked; });
+          }
+
+          const modeVal = (snap.outputMode === 'direct' || snap.outputMode === 'meta') ? snap.outputMode : 'meta';
+          const modeEl = document.querySelector('input[name="output-mode"][value="' + modeVal + '"]');
+          if (modeEl) modeEl.checked = true;
+
+          const restoredTpl = typeof snap.selectedTemplateId === 'string' ? getTemplateById(snap.selectedTemplateId) : null;
+          selectedTemplateId = (restoredTpl && restoredTpl.category === categorySelect.value)
+            ? restoredTpl.id
+            : null;
+          tplAdaptCheckbox.checked = typeof snap.tplAdapt === 'boolean' ? snap.tplAdapt : true;
+          tplIncludeNotesCheckbox.checked = typeof snap.tplIncludeNotes === 'boolean' ? snap.tplIncludeNotes : false;
+
+          outputBox.value = typeof snap.output === 'string' ? snap.output : '';
+          copyBtn.disabled = !outputBox.value.trim();
+          updateOutputTools();
+          goalNote.hidden = true;
+
+          const filledCount = updateAdvancedCount();
+          if (autoOpenAdvanced) {
+            advancedAccordion.open = filledCount > 0;
+          }
+
+          updateAdaptivePanel();
+          renderTemplates(categorySelect.value);
+          updateTemplateUI();
+          updateCarouselControls();
+        } finally {
+          isRestoring = false;
+        }
+      }
+
+      // Draft persistence
+      function saveDraft() {
+        if (isRestoring) return;
+        if (!storageAvailable) {
+          updateDraftBar('Penyimpanan lokal tidak tersedia \u2014 draft hanya selama tab terbuka.', false, 'warn');
+          return;
+        }
+        const snap = captureSnapshot();
+        if (!hasMeaningfulData(snap)) {
+          safeRemove(DRAFT_KEY);
+          updateDraftBar('Draft tersimpan otomatis di perangkat ini', false, 'muted');
+          return;
+        }
+        if (safeSet(DRAFT_KEY, JSON.stringify(snap))) {
+          const hhmm = formatHHMM(snap.savedAt);
+          updateDraftBar(hhmm ? 'Draft tersimpan \u2022 ' + hhmm : 'Draft tersimpan', true, 'ok');
+        } else {
+          updateDraftBar('Penyimpanan lokal penuh/diblokir \u2014 draft gagal disimpan.', false, 'warn');
+        }
+      }
+
+      function scheduleSaveDraft() {
+        if (isRestoring) return;
+        clearTimeout(draftTimer);
+        draftTimer = setTimeout(saveDraft, 260);
+      }
+
+      function restoreDraft() {
+        if (!storageAvailable) {
+          updateDraftBar('Penyimpanan lokal tidak tersedia \u2014 draft hanya selama tab terbuka.', false, 'warn');
+          return;
+        }
+        const raw = safeGet(DRAFT_KEY);
+        if (!raw) {
+          updateDraftBar('Draft tersimpan otomatis di perangkat ini', false, 'muted');
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          if (!hasMeaningfulData(parsed)) {
+            safeRemove(DRAFT_KEY);
+            updateDraftBar('Draft tersimpan otomatis di perangkat ini', false, 'muted');
+            return;
+          }
+          applySnapshot(parsed, false);
+          const hhmm = formatHHMM(parsed.savedAt);
+          updateDraftBar(hhmm ? 'Draft dipulihkan \u2022 ' + hhmm : 'Draft dipulihkan', true, 'ok');
+          if (outputBox.value.trim()) {
+            setOutputStatus('Draft dan hasil prompt terakhir dipulihkan.', false);
+          }
+        } catch (err) {
+          safeRemove(DRAFT_KEY);
+          updateDraftBar('Draft tersimpan otomatis di perangkat ini', false, 'muted');
+        }
+      }
+
+      // History persistence & safe DOM rendering
+      function loadHistory() {
+        if (!storageAvailable) {
+          historyItems = [];
+          return;
+        }
+        const raw = safeGet(HISTORY_KEY);
+        if (!raw) {
+          historyItems = [];
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            historyItems = parsed.filter(function (item) {
+              return item && typeof item === 'object' && typeof item.output === 'string' && item.snapshot;
+            }).slice(0, MAX_HISTORY);
+          } else {
+            historyItems = [];
+          }
+        } catch (err) {
+          historyItems = [];
+        }
+      }
+
+      function persistHistory() {
+        return safeSet(HISTORY_KEY, JSON.stringify(historyItems.slice(0, MAX_HISTORY)));
+      }
+
+      function addToHistory(entry) {
+        if (!storageAvailable) return;
+        const head = historyItems[0];
+        if (
+          head &&
+          head.output === entry.output &&
+          head.category === entry.category &&
+          head.templateId === entry.templateId
+        ) {
+          head.createdAt = entry.createdAt;
+          head.snapshot = entry.snapshot;
+        } else {
+          historyItems.unshift(entry);
+          if (historyItems.length > MAX_HISTORY) {
+            historyItems = historyItems.slice(0, MAX_HISTORY);
+          }
+        }
+        persistHistory();
+        renderHistory();
+      }
+
+      function renderHistory() {
+        disarmClearHistory();
+        historyListEl.textContent = '';
+
+        if (!historyItems.length) {
+          const empty = document.createElement('div');
+          empty.className = 'history-empty';
+          empty.textContent = "Belum ada riwayat prompt. Setiap kali kamu menekan 'Buat Prompt', hasilnya otomatis disimpan di sini (maks. 5 terakhir).";
+          historyListEl.appendChild(empty);
+          return;
+        }
+
+        historyItems.forEach(function (item) {
+          const card = document.createElement('article');
+          card.className = 'history-card';
+
+          const title = document.createElement('p');
+          title.className = 'history-card-title';
+          title.textContent = item.title || 'Prompt tanpa judul';
+
+          const meta = document.createElement('div');
+          meta.className = 'history-meta';
+
+          const catBadge = document.createElement('span');
+          catBadge.className = 'meta-badge';
+          catBadge.textContent = item.categoryLabel || item.category || 'Umum';
+          meta.appendChild(catBadge);
+
+          const modeBadge = document.createElement('span');
+          modeBadge.className = 'meta-badge';
+          modeBadge.textContent = item.mode === 'direct' ? 'Prompt Langsung' : 'Meta-Prompt';
+          meta.appendChild(modeBadge);
+
+          if (item.templateName) {
+            const tplBadge = document.createElement('span');
+            tplBadge.className = 'meta-badge is-tpl';
+            tplBadge.textContent = item.templateName;
+            meta.appendChild(tplBadge);
+          }
+
+          const timeBadge = document.createElement('span');
+          timeBadge.className = 'meta-badge';
+          timeBadge.textContent = formatDateTime(item.createdAt);
+          meta.appendChild(timeBadge);
+
+          const actions = document.createElement('div');
+          actions.className = 'history-actions';
+
+          const loadBtn = document.createElement('button');
+          loadBtn.type = 'button';
+          loadBtn.className = 'history-btn is-primary';
+          loadBtn.textContent = 'Muat';
+          loadBtn.addEventListener('click', function () {
+            applySnapshot(item.snapshot, true);
+            saveDraft();
+            setOutputStatus('Riwayat dimuat. Kamu bisa langsung mengedit atau memperbarui prompt.', false);
+            outputBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          });
+
+          const hCopyBtn = document.createElement('button');
+          hCopyBtn.type = 'button';
+          hCopyBtn.className = 'history-btn';
+          hCopyBtn.textContent = 'Salin';
+          hCopyBtn.addEventListener('click', function () {
+            copyTextSafe(
+              item.output,
+              function () {
+                hCopyBtn.textContent = 'Tersalin!';
+                setTimeout(function () { hCopyBtn.textContent = 'Salin'; }, 2000);
+              },
+              function () {
+                setOutputStatus('Gagal menyalin otomatis. Muat riwayat lalu salin manual dari kotak hasil.', true);
+              }
+            );
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'history-btn is-delete';
+          delBtn.textContent = 'Hapus';
+          delBtn.addEventListener('click', function () {
+            historyItems = historyItems.filter(function (entry) { return entry.id !== item.id; });
+            persistHistory();
+            renderHistory();
+          });
+
+          actions.appendChild(loadBtn);
+          actions.appendChild(hCopyBtn);
+          actions.appendChild(delBtn);
+
+          card.appendChild(title);
+          card.appendChild(meta);
+          card.appendChild(actions);
+          historyListEl.appendChild(card);
+        });
+      }
+
+      // Template mini-mockups & horizontal carousel
+      function createMiniMockup(tplId) {
+        const el = document.createElement('div');
+        el.className = 'tpl-mockup';
+
+        if (tplId === 'neo-brutalist') {
+          el.className += ' mk-neo';
+          el.innerHTML =
+            '<div class="mk-neo-bar">' +
+              '<span class="mk-neo-logo"><span class="mk-neo-sq">&#9889;</span><span>LUMINA</span></span>' +
+              '<span>Features &bull; Pricing</span>' +
+            '</div>' +
+            '<div class="mk-neo-body">' +
+              '<div>' +
+                '<div class="mk-neo-title">SCALE YOUR<br><span class="mk-neo-outline">CHAOS</span></div>' +
+                '<div class="mk-neo-btns">' +
+                  '<span class="mk-neo-btn-blk">Start</span>' +
+                  '<span class="mk-neo-btn-wht">Demo</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="mk-neo-browser">' +
+                '<div class="mk-neo-top">' +
+                  '<span class="mk-neo-dot" style="background:#ff5f57"></span>' +
+                  '<span class="mk-neo-dot" style="background:#febc2e"></span>' +
+                  '<span class="mk-neo-dot" style="background:#28c840"></span>' +
+                '</div>' +
+                '<div class="mk-neo-content">' +
+                  '<div class="mk-neo-metric">$124k</div>' +
+                  '<div class="mk-neo-sage"></div>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+          return el;
+        }
+
+        if (tplId === 'swiss-editorial') {
+          el.className += ' mk-swiss';
+          el.innerHTML =
+            '<div class="mk-swiss-nav">' +
+              '<span>SUPER TRAVEL</span>' +
+              '<span class="mk-swiss-pill">CONTACT</span>' +
+            '</div>' +
+            '<div class="mk-swiss-center">' +
+              '<div class="mk-swiss-stack">' +
+                '<span class="mk-swiss-layer mk-swiss-l3" aria-hidden="true">JOURNEYS</span>' +
+                '<span class="mk-swiss-layer mk-swiss-l2" aria-hidden="true">JOURNEYS</span>' +
+                '<span class="mk-swiss-layer mk-swiss-l1" aria-hidden="true">JOURNEYS</span>' +
+                '<span class="mk-swiss-fg">JOURNEYS</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="mk-swiss-foot">' +
+              '<div class="mk-swiss-line"></div>' +
+              '<div class="mk-swiss-quote">&ldquo;True luxury is not just...&rdquo;</div>' +
+            '</div>';
+          return el;
+        }
+
+        if (tplId === 'soft-wellness') {
+          el.className += ' mk-softly';
+          el.innerHTML =
+            '<div class="mk-softly-blob-a"></div>' +
+            '<div class="mk-softly-blob-b"></div>' +
+            '<div class="mk-softly-nav">' +
+              '<span class="mk-softly-dot"></span>' +
+              '<span>Softly.</span>' +
+              '<span class="mk-softly-cta-sm">Early</span>' +
+            '</div>' +
+            '<div class="mk-softly-title">Digital wellness for<br><em>the</em> scrolling generation.</div>' +
+            '<div class="mk-softly-btns">' +
+              '<span class="mk-softly-coral">Start</span>' +
+              '<span class="mk-softly-white">How it works</span>' +
+            '</div>';
+          return el;
+        }
+
+        const task = TEMPLATES.find(function (t) { return t.id === tplId && t.type === 'task'; });
+        if (task) {
+          const looks = {
+            'explain-from-zero': ['#0ea5e9', '#6366f1', '💡'],
+            'mvp-planner': ['#10b981', '#0f766e', '🚀'],
+            'problem-solver': ['#f59e0b', '#c2410c', '🧩'],
+            'debugging-helper': ['#8b5cf6', '#be185d', '🐞']
+          };
+          const look = looks[tplId] || ['#475569', '#1f2937', '📝'];
+          el.innerHTML =
+            '<div style="position:absolute;inset:0;background:linear-gradient(135deg,' + look[0] + ',' + look[1] + ');color:#fff;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;text-align:center;padding:8px;">' +
+              '<span style="font-size:34px;line-height:1;">' + look[2] + '</span>' +
+              '<span style="font-weight:700;font-size:13px;">' + task.name + '</span>' +
+            '</div>';
+          return el;
+        }
+
+        el.className += ' mk-video';
+        el.innerHTML =
+          '<div style="position:absolute;inset:0;background:linear-gradient(135deg,#111827,#1f2937 55%,#312e81);"></div>' +
+          '<div style="position:absolute;left:0;right:0;top:0;height:12%;background:#000;"></div>' +
+          '<div style="position:absolute;left:0;right:0;bottom:0;height:12%;background:#000;"></div>' +
+          '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">' +
+            '<span style="width:34px;height:34px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;">&#9654;</span>' +
+          '</div>' +
+          '<span style="position:absolute;left:8px;bottom:10px;font-size:9px;letter-spacing:.08em;color:rgba(255,255,255,.75);font-family:monospace;">VIDEO PROMPT</span>';
+        return el;
+      }
+
+      function renderTemplates(category) {
+        tplTrack.textContent = '';
+        tplDots.textContent = '';
+
+        const tplSection = document.getElementById('template-section');
+        const filtered = TEMPLATES.filter(function (t) { return t.category === category; });
+
+        if (!filtered.length) {
+          tplSection.hidden = true;
+          updateTemplateUI();
+          updateCarouselControls();
+          return;
+        }
+
+        tplSection.hidden = false;
+        filtered.forEach(function (tpl, index) {
+          const card = document.createElement('article');
+          card.className = 'tpl-card';
+          card.setAttribute('role', 'listitem');
+          card.dataset.templateId = tpl.id;
+
+          const thumb = document.createElement('div');
+          thumb.className = 'tpl-thumb';
+          thumb.appendChild(createMiniMockup(tpl.id));
+
+          const img = document.createElement('img');
+          img.className = 'tpl-thumb-img';
+          img.alt = 'Preview ' + tpl.name;
+          img.onerror = function () { img.remove(); };
+          if (tpl.img) {
+            img.src = tpl.img;
+            thumb.appendChild(img);
+          }
+
+          const body = document.createElement('div');
+          body.className = 'tpl-body';
+
+          const metaRow = document.createElement('div');
+          metaRow.className = 'tpl-meta-row';
+
+          const swatches = document.createElement('div');
+          swatches.className = 'tpl-swatches';
+          tpl.colors.forEach(function (hex) {
+            const dot = document.createElement('span');
+            dot.className = 'tpl-swatch';
+            dot.style.backgroundColor = hex;
+            dot.title = hex;
+            swatches.appendChild(dot);
+          });
+
+          const tag = document.createElement('span');
+          tag.className = 'tpl-tag';
+          tag.textContent = tpl.tag;
+
+          metaRow.appendChild(swatches);
+          metaRow.appendChild(tag);
+
+          const name = document.createElement('h3');
+          name.className = 'tpl-name';
+          name.textContent = tpl.name;
+
+          const desc = document.createElement('p');
+          desc.className = 'tpl-desc';
+          desc.textContent = tpl.summary;
+
+          const actions = document.createElement('div');
+          actions.className = 'tpl-actions';
+
+          const selectBtn = document.createElement('button');
+          selectBtn.type = 'button';
+          selectBtn.className = 'tpl-select-btn';
+          selectBtn.textContent = 'Pilih';
+          selectBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            toggleTemplate(tpl.id);
+          });
+
+          const specBtn = document.createElement('button');
+          specBtn.type = 'button';
+          specBtn.className = 'tpl-spec-btn';
+          specBtn.textContent = 'Lihat Spec';
+          specBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            openSpecModal(tpl.id);
+          });
+
+          actions.appendChild(selectBtn);
+          actions.appendChild(specBtn);
+
+          body.appendChild(metaRow);
+          body.appendChild(name);
+          body.appendChild(desc);
+          body.appendChild(actions);
+
+          card.appendChild(thumb);
+          card.appendChild(body);
+          card.addEventListener('click', function () { toggleTemplate(tpl.id); });
+          tplTrack.appendChild(card);
+
+          const dotBtn = document.createElement('button');
+          dotBtn.type = 'button';
+          dotBtn.className = 'tpl-dot' + (index === 0 ? ' is-active' : '');
+          dotBtn.setAttribute('aria-label', 'Lihat template ' + (index + 1) + ': ' + tpl.name);
+          dotBtn.addEventListener('click', function () {
+            const cards = tplTrack.querySelectorAll('.tpl-card');
+            if (cards[index]) {
+              cards[index].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+            }
+          });
+          tplDots.appendChild(dotBtn);
+        });
+
+        updateTemplateUI();
+        updateCarouselControls();
+      }
+
+      function updateCarouselControls() {
+        const maxScroll = tplTrack.scrollWidth - tplTrack.clientWidth;
+        tplPrev.disabled = tplTrack.scrollLeft <= 2;
+        tplNext.disabled = maxScroll <= 2 || tplTrack.scrollLeft >= maxScroll - 2;
+
+        const cards = tplTrack.querySelectorAll('.tpl-card');
+        let closest = 0;
+        let minDist = Infinity;
+        cards.forEach(function (card, idx) {
+          const dist = Math.abs(card.offsetLeft - tplTrack.offsetLeft - tplTrack.scrollLeft);
+          if (dist < minDist) {
+            minDist = dist;
+            closest = idx;
+          }
+        });
+        tplDots.querySelectorAll('.tpl-dot').forEach(function (dot, idx) {
+          dot.classList.toggle('is-active', idx === closest);
+        });
+      }
+
+      function updateTemplateUI() {
+        const tpl = selectedTemplateId ? getTemplateById(selectedTemplateId) : null;
+        tplTrack.querySelectorAll('.tpl-card').forEach(function (card) {
+          const isSelected = card.dataset.templateId === selectedTemplateId;
+          card.classList.toggle('is-selected', isSelected);
+          const btn = card.querySelector('.tpl-select-btn');
+          if (btn) {
+            btn.textContent = isSelected ? 'Terpilih' : 'Pilih';
+            btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+          }
+        });
+
+        tplSelectedBar.querySelector('.option-list').style.display = tpl && tpl.type === 'task' ? 'none' : '';
+
+        if (tpl) {
+          tplSelectedName.textContent = 'Terpilih: ' + tpl.name;
+          tplSelectedBar.hidden = false;
+        } else {
+          tplSelectedBar.hidden = true;
+        }
+      }
+
+      function toggleTemplate(id) {
+        selectedTemplateId = selectedTemplateId === id ? null : id;
+        updateTemplateUI();
+        markPromptOutdated();
+        saveDraft();
+      }
+
+      // Spec Modal
+      function openSpecModal(id) {
+        const tpl = getTemplateById(id);
+        if (!tpl) return;
+        activeModalTplId = tpl.id;
+        specModalTitle.textContent = tpl.name;
+
+        specModalSwatches.textContent = '';
+        tpl.colors.forEach(function (hex) {
+          const dot = document.createElement('span');
+          dot.className = 'tpl-swatch';
+          dot.style.backgroundColor = hex;
+          dot.title = hex;
+          specModalSwatches.appendChild(dot);
+        });
+
+        specModalSummary.textContent = tpl.summary;
+        specModalPre.textContent = tpl.spec;
+
+        specModalNotes.textContent = '';
+        tpl.discrepancyNotes.split('\n').forEach(function (line) {
+          const cleaned = line.replace(/^- /, '').trim();
+          if (!cleaned) return;
+          const li = document.createElement('li');
+          li.textContent = cleaned;
+          specModalNotes.appendChild(li);
+        });
+
+        specModalCopy.textContent = 'Salin Spec';
+        specModal.hidden = false;
+        document.body.classList.add('modal-open');
+      }
+
+      function closeSpecModal() {
+        specModal.hidden = true;
+        document.body.classList.remove('modal-open');
+      }
+
+      // Prompt building & optional translation endpoint hook
+      function getActivePanelData() {
+        const selected = categorySelect.value;
+        const panel = document.querySelector('.adaptive-panel[data-cat="' + selected + '"]');
+        if (!panel) return { detail: '', options: [] };
+        const detailInput = panel.querySelector('input[type="text"]');
+        const options = Array.from(panel.querySelectorAll('.adaptive-opt:checked')).map(function (el) {
+          return el.value;
+        });
+        return {
+          detail: detailInput ? detailInput.value.trim() : '',
+          options: options
+        };
+      }
+
+      function getSelectedRules() {
+        return Array.from(document.querySelectorAll('input[name="ai-rule"]:checked')).map(function (el) {
+          return el.value;
+        });
+      }
+
+      function getFinalLanguageInstruction() {
+        const instructions = {
+          id: 'Write the final answer in clear, easy-to-understand Indonesian.',
+          en: 'Write the final answer in clear, natural English.',
+          input: 'Write the final answer in the same language as the user’s main input. If multiple languages are used, choose the dominant language.'
+        };
+        return instructions[finalLanguageSelect.value] || instructions.id;
+      }
+
+      function getSelectedMode() {
+        const checked = document.querySelector('input[name="output-mode"]:checked');
+        return checked ? checked.value : 'meta';
+      }
+
+      function formatBullets(items, fallback) {
+        if (!items.length) return '- ' + fallback;
+        return items.map(function (item) { return '- ' + item; }).join('\n');
+      }
+
+      async function translateFieldsViaEndpoint(fieldMap) {
+        const keys = Object.keys(fieldMap).filter(function (k) { return fieldMap[k].trim() !== ''; });
+        if (!keys.length || !TRANSLATE_ENDPOINT) {
+          return { values: fieldMap, translated: false, reason: 'unconfigured' };
+        }
+        const texts = keys.map(function (k) { return fieldMap[k]; });
+        try {
+          const response = await fetch(TRANSLATE_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ source: 'auto', target: 'en', texts: texts })
+          });
+          if (!response.ok) return { values: fieldMap, translated: false, reason: 'http_error' };
+          const data = await response.json();
+          if (!Array.isArray(data.translations) || data.translations.length !== keys.length) {
+            return { values: fieldMap, translated: false, reason: 'invalid_response' };
+          }
+          const updated = Object.assign({}, fieldMap);
+          keys.forEach(function (k, idx) {
+            if (typeof data.translations[idx] === 'string' && data.translations[idx].trim()) {
+              updated[k] = data.translations[idx].trim();
+            }
+          });
+          return { values: updated, translated: true, reason: 'ok' };
+        } catch (err) {
+          return { values: fieldMap, translated: false, reason: 'network_error' };
+        }
+      }
+
+      async function buildPrompt() {
+        const rawGoal = goalInput.value.trim();
+        if (!rawGoal) {
+          goalNote.textContent = 'Isi dulu bagian nomor 1 (apa yang mau kamu buat atau kerjakan).';
+          goalNote.hidden = false;
+          goalInput.focus();
+          return false;
+        }
+        goalNote.hidden = true;
+
+        const catKey = categorySelect.value;
+        const cfg = CATEGORY_CONFIG[catKey] || CATEGORY_CONFIG.general;
+        const activeData = getActivePanelData();
+        const rawFields = {
+          goal: rawGoal,
+          detail: activeData.detail,
+          context: contextInput.value.trim(),
+          audience: audienceInput.value.trim(),
+          successCriteria: successCriteriaInput.value.trim(),
+          examples: examplesInput.value.trim(),
+          extraNotes: extraNotesInput.value.trim()
+        };
+
+        let finalFields = rawFields;
+        let isTranslated = false;
+        let fallbackNotice = '';
+
+        if (translateModeSelect.value === 'endpoint') {
+          generateBtn.disabled = true;
+          generateBtn.textContent = 'Menerjemahkan...';
+          try {
+            const res = await translateFieldsViaEndpoint(rawFields);
+            finalFields = res.values;
+            isTranslated = res.translated;
+            if (!res.translated) {
+              fallbackNotice = res.reason === 'unconfigured'
+                ? 'Endpoint terjemahan belum diisi; memakai teks asli dan meminta AI tujuan menerjemahkannya.'
+                : 'Gagal menerjemahkan lewat server; otomatis memakai teks asli dan meminta AI tujuan menerjemahkannya.';
+            }
+          } finally {
+            generateBtn.disabled = false;
+            generateBtn.textContent = 'Buat Prompt';
+          }
+        }
+
+        const goal = finalFields.goal;
+        const detail = finalFields.detail;
+        const context = finalFields.context;
+        const audience = finalFields.audience;
+        const successCriteria = finalFields.successCriteria;
+        const examples = finalFields.examples;
+        const extraNotes = finalFields.extraNotes;
+
+        const options = activeData.options;
+        const outputFormat = outputFormatSelect.value;
+        const responseDepth = responseDepthSelect.value;
+        const aiRuleEls = document.querySelectorAll('input[name="ai-rule"]');
+        const rules = getSelectedRules();
+        const askQuestions = aiRuleEls[0] ? aiRuleEls[0].checked : false;
+        const workInStages = aiRuleEls[1] ? aiRuleEls[1].checked : false;
+        const mode = getSelectedMode();
+
+        const tpl = selectedTemplateId ? getTemplateById(selectedTemplateId) : null;
+        const adaptTemplate = Boolean(tpl && tplAdaptCheckbox.checked);
+        const includeNotes = Boolean(tpl && tplIncludeNotesCheckbox.checked);
+
+        const isTask = Boolean(tpl && tpl.type === 'task');
+        const specTitle = isTask ? 'TASK TEMPLATE' : 'DESIGN TEMPLATE SPECIFICATION';
+
+        const lines = [];
+
+        if (mode === 'meta') {
+          lines.push('ROLE:');
+          lines.push('Act as a meticulous prompt engineer and task consultant.');
+          lines.push('');
+          lines.push(isTranslated
+            ? 'USER INPUT (auto-translated into English; verify intended terms):'
+            : 'USER INPUT (may be in Indonesian or another language \u2014 preserve exact meaning):');
+          lines.push('- Main goal: ' + goal);
+          lines.push('- Category: ' + cfg.label);
+
+          if (tpl) lines.push((isTask ? '- Selected task template: ' : '- Selected design template: ') + tpl.name);
+          if (detail) lines.push('- ' + cfg.detailLabel + ': ' + detail);
+          if (context) lines.push('- Known context: ' + context);
+          if (audience) lines.push('- Intended audience: ' + audience);
+          if (successCriteria) lines.push('- User-defined success criteria: ' + successCriteria);
+          if (examples) lines.push('- Examples, references, or things to avoid: ' + examples);
+          if (outputFormat) lines.push('- Desired output format: ' + outputFormat);
+          if (responseDepth) lines.push('- Desired depth: ' + responseDepth);
+          if (extraNotes) lines.push('- Additional notes: ' + extraNotes);
+
+          lines.push('');
+          lines.push('PREFERENCES AND CONSTRAINTS:');
+          lines.push(formatBullets(options, 'None specified.'));
+
+          lines.push('');
+          lines.push('INTERACTION RULES FOR THE TARGET AI:');
+          lines.push(formatBullets(rules, 'Be clear, honest, and direct.'));
+
+          lines.push('');
+          lines.push('YOUR TASK:');
+          lines.push(askQuestions
+            ? '- If essential missing information prevents a useful prompt, ask up to three specific questions first; otherwise proceed.'
+            : '- Draft the prompt without asking questions first; label any necessary assumptions.');
+          lines.push('- Create one copy-ready prompt in English for an AI acting as a ' + cfg.role + '. Do not carry out the final task.');
+          lines.push(isTranslated
+            ? '- Preserve the translated English meaning accurately without inventing facts or altering intended terms. Flag any phrasing that looks awkwardly translated.'
+            : '- Translate all non-English user input into accurate, natural English inside the generated prompt while keeping proper nouns, product/file names, and specific intent intact.');
+          if (isTask) {
+            lines.push('- Preserve every step of the TASK TEMPLATE below inside the final prompt, applied to the USER INPUT.');
+          } else if (tpl) {
+            lines.push('- Preserve the full DESIGN TEMPLATE SPECIFICATION below inside the final prompt without removing visual tokens, hex colors, typography, borders, shadows, layout sections, or special components.');
+            if (adaptTemplate) {
+              lines.push('- Adapt brand names, topics, sample copy, and section contents inside the template to match the USER INPUT above while keeping the exact visual style, color palette, typography, borders, shadows, and layout structure intact.');
+            }
+            if (includeNotes) {
+              lines.push('- Incorporate the TEMPLATE DISCREPANCY NOTES below so differences between the spec and screenshot example are resolved accurately.');
+            }
+          }
+          lines.push('- Derive concrete instructions and relevant quality checks from the actual goal, context, examples, and constraints. Avoid generic advice, filler, and invented requirements.');
+          lines.push('- Include only relevant sections: Role, Goal, Context, Constraints, Success Criteria, Output Format, and Execution Instructions. Treat user-supplied success criteria as authoritative; label any proposed criteria as suggestions.');
+          lines.push('- Preserve the interaction rules in the generated prompt, including the requested language of the final answer. Mark assumptions and important missing information explicitly.');
+          lines.push('- Include this explicit final-answer language requirement in the generated prompt: "' + getFinalLanguageInstruction() + '"');
+          lines.push('- If instructions conflict, briefly explain the conflict and suggest how to resolve it rather than silently choosing.');
+          lines.push(workInStages
+            ? '- Instruct the target AI to work in stages. Tailor this possible first step to the goal and constraints: ' + cfg.firstTask
+            : '- Instruct the target AI to address the main goal fully without requiring an intermediate stage.');
+        } else {
+          lines.push('ROLE:');
+          lines.push('Act as a ' + cfg.role + '.');
+          lines.push('');
+          lines.push(isTranslated
+            ? 'MAIN GOAL:'
+            : 'MAIN GOAL (user input may be in Indonesian or another language):');
+          lines.push(goal);
+          lines.push('');
+          lines.push('CATEGORY: ' + cfg.label);
+
+          if (tpl) lines.push((isTask ? 'SELECTED TASK TEMPLATE: ' : 'SELECTED DESIGN TEMPLATE: ') + tpl.name);
+          if (detail) { lines.push(''); lines.push(cfg.detailLabel.toUpperCase() + ':'); lines.push(detail); }
+          if (context) { lines.push(''); lines.push('KNOWN CONTEXT:'); lines.push(context); }
+          if (audience) { lines.push(''); lines.push('INTENDED AUDIENCE:'); lines.push(audience); }
+          if (successCriteria) { lines.push(''); lines.push('USER-DEFINED SUCCESS CRITERIA:'); lines.push(successCriteria); }
+          if (examples) { lines.push(''); lines.push('EXAMPLES, REFERENCES, OR THINGS TO AVOID:'); lines.push(examples); }
+          if (extraNotes) { lines.push(''); lines.push('ADDITIONAL NOTES:'); lines.push(extraNotes); }
+          if (outputFormat || responseDepth) {
+            lines.push('');
+            lines.push('RESPONSE FORMAT:');
+            if (outputFormat) lines.push('- Format: ' + outputFormat + '.');
+            if (responseDepth) lines.push('- Depth: ' + responseDepth + '.');
+          }
+
+          lines.push('');
+          lines.push('CONSTRAINTS AND PREFERENCES:');
+          lines.push(formatBullets(options, 'None specified.'));
+
+          lines.push('');
+          lines.push('RESPONSE RULES:');
+          lines.push(formatBullets(rules, 'Be clear and direct.'));
+          lines.push('- ' + getFinalLanguageInstruction());
+          lines.push(isTranslated
+            ? '- Treat the translated English inputs above carefully; if any phrasing appears ambiguous, mention it as an assumption.'
+            : '- Internally translate and interpret any non-English user input into precise English task requirements before answering, preserving exact names, technical terms, and intent.');
+          if (isTask) {
+            lines.push('- Follow the steps in the TASK TEMPLATE below, applied to the MAIN GOAL.');
+          } else if (tpl) {
+            lines.push('- Follow the DESIGN TEMPLATE SPECIFICATION below faithfully (color palette, typography, borders, shadows, layout structure, and special components).');
+            if (adaptTemplate) {
+              lines.push('- Adapt brand name, copy, topic, and section contents inside the template to match the MAIN GOAL, KNOWN CONTEXT, INTENDED AUDIENCE, and CONSTRAINTS above without changing the visual style, palette, typography, borders, shadows, or layout structure.');
+            }
+            if (includeNotes) {
+              lines.push('- Apply the TEMPLATE DISCREPANCY NOTES below when implementing ambiguous details.');
+            }
+          }
+          lines.push('- Tailor recommendations, examples, and any quality checks to the actual goal and context. Respect user-defined success criteria and examples when provided.');
+          lines.push('- Do not invent facts or requirements. Clearly label important assumptions and missing information.');
+          lines.push('- If instructions conflict, briefly explain the conflict and suggest how to resolve it.');
+          if (!askQuestions) lines.push('- Do not ask questions first; use reasonable, labeled assumptions where needed.');
+
+          lines.push('');
+          lines.push(workInStages ? 'FIRST TASK:' : 'EXECUTION INSTRUCTIONS:');
+          lines.push(workInStages
+            ? cfg.firstTask
+            : 'Address the main goal fully, using the context, constraints, and requested response format above.');
+        }
+
+        if (tpl) {
+          lines.push('');
+          lines.push('=== ' + specTitle + ' (' + tpl.name + ') ===');
+          if (adaptTemplate && !isTask) {
+            lines.push('Adaptation instruction: Adapt brand name, copy, topic, and section contents to match the user input above while preserving the exact visual style, palette, typography, borders, shadows, and layout structure.');
+          }
+          lines.push('');
+          lines.push(tpl.spec);
+
+          if (includeNotes && tpl.discrepancyNotes) {
+            lines.push('');
+            lines.push('TEMPLATE DISCREPANCY NOTES (SPEC VS SCREENSHOT):');
+            lines.push(tpl.discrepancyNotes);
+          }
+        }
+
+        const finalOutput = lines.join('\n');
+        outputBox.value = finalOutput;
+        copyBtn.disabled = false;
+        updateOutputTools();
+
+        saveDraft();
+        addToHistory({
+          id: 'h_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          createdAt: new Date().toISOString(),
+          title: rawGoal.length > 100 ? rawGoal.slice(0, 97) + '...' : rawGoal,
+          category: catKey,
+          categoryLabel: cfg.label,
+          mode: mode,
+          templateId: tpl ? tpl.id : null,
+          templateName: tpl ? tpl.name : '',
+          output: finalOutput,
+          snapshot: captureSnapshot()
+        });
+
+        if (fallbackNotice) {
+          setOutputStatus(fallbackNotice, true);
+        } else if (isTranslated) {
+          setOutputStatus(tpl
+            ? 'Input diterjemahkan & digabung utuh dengan template ' + tpl.name + '.'
+            : 'Input berhasil diterjemahkan ke bahasa Inggris \u2014 cek ulang istilah pentingnya sebelum disalin.', false);
+        } else if (tpl) {
+          setOutputStatus('Prompt & spesifikasi lengkap ' + tpl.name + ' berhasil digabung di kotak hasil.', false);
+        } else {
+          setOutputStatus(mode === 'meta'
+            ? 'Meta-Prompt siap! Tempel ke chat AI untuk menyusun prompt bahasa Inggris yang lebih spesifik.'
+            : 'Prompt Langsung siap disalin dan dipakai.', false);
+        }
+        return true;
+      }
+
+      function resetFormAndDraft(statusMsg) {
+        isRestoring = true;
+        try {
+          goalInput.value = '';
+          goalNote.hidden = true;
+          categorySelect.value = 'website';
+          extraNotesInput.value = '';
+          contextInput.value = '';
+          audienceInput.value = '';
+          outputFormatSelect.value = '';
+          responseDepthSelect.value = '';
+          successCriteriaInput.value = '';
+          examplesInput.value = '';
+          translateModeSelect.value = 'ai';
+          finalLanguageSelect.value = 'id';
+
+          document.querySelectorAll('.adaptive-panel input[type="text"]').forEach(function (el) {
+            el.value = '';
+          });
+          document.querySelectorAll('input[type="checkbox"]').forEach(function (el) {
+            el.checked = el.defaultChecked;
+          });
+          const metaRadio = document.querySelector('input[name="output-mode"][value="meta"]');
+          if (metaRadio) metaRadio.checked = true;
+
+          selectedTemplateId = null;
+          tplAdaptCheckbox.checked = true;
+          tplIncludeNotesCheckbox.checked = false;
+          tplTrack.scrollLeft = 0;
+
+          advancedAccordion.open = false;
+          updateAdvancedCount();
+
+          outputBox.value = '';
+          copyBtn.disabled = true;
+          updateOutputTools();
+          generateBtn.disabled = false;
+          generateBtn.textContent = 'Buat Prompt';
+          clearTimeout(copyTimer);
+          copyBtn.textContent = 'Salin Prompt';
+
+          updateAdaptivePanel();
+          updateTemplateUI();
+          updateCarouselControls();
+        } finally {
+          isRestoring = false;
+        }
+
+        clearTimeout(draftTimer);
+        safeRemove(DRAFT_KEY);
+        updateDraftBar(
+          storageAvailable ? 'Draft tersimpan otomatis di perangkat ini' : 'Penyimpanan lokal tidak tersedia \u2014 draft hanya selama tab terbuka.',
+          false,
+          storageAvailable ? 'muted' : 'warn'
+        );
+
+        if (statusMsg) {
+          setOutputStatus(statusMsg, false);
+        } else {
+          outputStatus.hidden = true;
+        }
+      }
+
+      // Wire Draft 2-click inline delete (3.5s auto-reset)
+      clearDraftBtn.addEventListener('click', function () {
+        if (!clearDraftConfirmArmed) {
+          clearDraftConfirmArmed = true;
+          clearDraftBtn.textContent = 'Yakin hapus?';
+          clearDraftBtn.classList.add('is-confirm');
+          clearTimeout(clearDraftConfirmTimer);
+          clearDraftConfirmTimer = setTimeout(disarmClearDraft, 3500);
+          return;
+        }
+        disarmClearDraft();
+        resetFormAndDraft('Draft dihapus. Riwayat lokal tetap tersimpan.');
+      });
+
+      // Wire History 2-click inline delete all (3.5s auto-reset)
+      clearHistoryBtn.addEventListener('click', function () {
+        if (!clearHistoryConfirmArmed) {
+          clearHistoryConfirmArmed = true;
+          clearHistoryBtn.textContent = 'Yakin hapus semua?';
+          clearHistoryBtn.classList.add('is-confirm');
+          clearTimeout(clearHistoryConfirmTimer);
+          clearHistoryConfirmTimer = setTimeout(disarmClearHistory, 3500);
+          return;
+        }
+        historyItems = [];
+        safeRemove(HISTORY_KEY);
+        renderHistory();
+      });
+
+      // Wire carousel navigation
+      tplPrev.addEventListener('click', function () {
+        const step = Math.max(240, Math.round(tplTrack.clientWidth * 0.8));
+        tplTrack.scrollBy({ left: -step, behavior: 'smooth' });
+      });
+      tplNext.addEventListener('click', function () {
+        const step = Math.max(240, Math.round(tplTrack.clientWidth * 0.8));
+        tplTrack.scrollBy({ left: step, behavior: 'smooth' });
+      });
+      tplTrack.addEventListener('scroll', updateCarouselControls, { passive: true });
+      window.addEventListener('resize', updateCarouselControls);
+
+      tplClearBtn.addEventListener('click', function () {
+        selectedTemplateId = null;
+        updateTemplateUI();
+        markPromptOutdated();
+        saveDraft();
+      });
+
+      // Wire spec modal
+      specModalCloseIcon.addEventListener('click', closeSpecModal);
+      specModalClose.addEventListener('click', closeSpecModal);
+      specModal.addEventListener('click', function (e) {
+        if (e.target === specModal) closeSpecModal();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !specModal.hidden) closeSpecModal();
+      });
+      specModalCopy.addEventListener('click', function () {
+        const tpl = activeModalTplId ? getTemplateById(activeModalTplId) : null;
+        if (!tpl) return;
+        copyTextSafe(
+          tpl.spec,
+          function () {
+            clearTimeout(modalCopyTimer);
+            specModalCopy.textContent = 'Spec Tersalin!';
+            modalCopyTimer = setTimeout(function () { specModalCopy.textContent = 'Salin Spec'; }, 2000);
+          },
+          function () {
+            specModalCopy.textContent = 'Gagal menyalin';
+          }
+        );
+      });
+      specModalSelect.addEventListener('click', function () {
+        if (!activeModalTplId) return;
+        selectedTemplateId = activeModalTplId;
+        updateTemplateUI();
+        markPromptOutdated();
+        saveDraft();
+        closeSpecModal();
+      });
+
+      // Wire form inputs
+      categorySelect.addEventListener('change', function () {
+        updateAdaptivePanel();
+        markPromptOutdated();
+        saveDraft();
+
+        const currentCat = categorySelect.value;
+        const selTpl = selectedTemplateId ? getTemplateById(selectedTemplateId) : null;
+        if (selTpl && selTpl.category !== currentCat) {
+          selectedTemplateId = null;
+          tplSelectedBar.hidden = true;
+          updateTemplateUI();
+          markPromptOutdated();
+        }
+        renderTemplates(currentCat);
+      });
+      fillExampleBtn.addEventListener('click', fillCategoryExample);
+
+      const textInputsSelector = '#goal, #extra-notes, #context, #audience, #success-criteria, #examples, .adaptive-panel input[type="text"]';
+      document.querySelectorAll(textInputsSelector).forEach(function (el) {
+        el.addEventListener('input', function () {
+          updateAdvancedCount();
+          markPromptOutdated();
+          scheduleSaveDraft();
+        });
+      });
+
+      const changeInputsSelector = '#output-format, #response-depth, #translate-mode, #final-language, #tpl-adapt, #tpl-include-notes, .adaptive-opt, input[name="ai-rule"], input[name="output-mode"]';
+      document.querySelectorAll(changeInputsSelector).forEach(function (el) {
+        el.addEventListener('change', function () {
+          updateAdvancedCount();
+          markPromptOutdated();
+          saveDraft();
+        });
+      });
+
+      outputBox.addEventListener('input', function () {
+        const hasText = outputBox.value.trim() !== '';
+        copyBtn.disabled = !hasText;
+        updateOutputTools();
+        if (hasText) {
+          setOutputStatus('Hasil prompt siap disalin.', false);
+        } else {
+          outputStatus.hidden = true;
+        }
+        scheduleSaveDraft();
+      });
+
+      generateBtn.addEventListener('click', function () {
+        buildPrompt().then(function (ok) {
+          if (ok) {
+            outputBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        });
+      });
+
+      downloadTxtBtn.addEventListener('click', function () { downloadOutput('txt'); });
+      downloadMdBtn.addEventListener('click', function () { downloadOutput('md'); });
+
+      copyBtn.addEventListener('click', function () {
+        copyTextSafe(
+          outputBox.value.trim(),
+          function () {
+            clearTimeout(copyTimer);
+            copyBtn.textContent = 'Tersalin!';
+            copyTimer = setTimeout(function () { copyBtn.textContent = 'Salin Prompt'; }, 2000);
+          },
+          function () {
+            setOutputStatus('Gagal menyalin otomatis. Pilih teks di kotak hasil lalu salin manual.', true);
+          }
+        );
+      });
+
+      resetBtn.addEventListener('click', function () {
+        resetFormAndDraft('Form dan draft direset. Riwayat lokal tetap tersimpan.');
+      });
+
+      // Initialize
+      renderTemplates(categorySelect.value);
+      updateAdaptivePanel();
+      updateOutputTools();
+      updateAdvancedCount();
+      loadHistory();
+      renderHistory();
+      restoreDraft();
+    })();
+  </script>
+<button type="button" id="theme-toggle" aria-label="Ganti tema terang/gelap">&#9680;</button>
+<button type="button" id="sticky-generate">Buat Prompt</button>
+<script>
+  (function () {
+    var root = document.documentElement;
+    document.getElementById('theme-toggle').addEventListener('click', function () {
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('prompt_builder_theme', root.dataset.theme); } catch (e) {}
+    });
+    var real = document.getElementById('generate-btn');
+    var sticky = document.getElementById('sticky-generate');
+    sticky.addEventListener('click', function () {
+      real.click();
+      if (document.getElementById('goal').value.trim()) real.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) { sticky.hidden = entries[0].isIntersecting; }).observe(real);
+    }
+  })();
+</script>
+<script>
+  document.querySelectorAll('details.fold').forEach(function (d) {
+    d.addEventListener('toggle', function () { window.dispatchEvent(new Event('resize')); });
+  });
+</script>
+<script>
+  document.querySelector('.site-footer a[href="#template-section"]').addEventListener('click', function () {
+    var d = document.querySelector('#template-section details');
+    if (d) d.open = true;
+  });
+</script>
+</body>
+</html>
